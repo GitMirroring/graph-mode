@@ -1,0 +1,562 @@
+\input texinfo
+@settitle Graph-Mode Manual @value{version}
+
+@copying
+Copyright @copyright{} 2025 John Darrington
+@end copying
+
+@titlepage
+@title Emacs Graph Mode
+@page
+@vskip 0pt plus 1filll
+@insertcopying
+@end titlepage
+
+@dircategory Emacs
+@direntry
+* Graph Mode: (graph-mode). Emacs mode for manipulating graphs.
+@end direntry
+
+@node Top
+@top Graph Mode
+
+@node Preface
+@unnumbered Preface
+This is the manual for Graph Mode version @value{version} ---
+Reading this manual whilst using another version might lead to confusion.
+
+Graph Mode is a major mode for Emacs, which can be used to visualise,
+edit and display (discrete element) graphs.
+
+@node Creating and Manipulating Graphs
+@chapter Creating and Manipulating Graphs
+A graph (in this context) is a structure comprising a set of
+@dfn{vertices} and a set of @dfn{edges} where an edge represents a
+relationship between vertices.
+
+Graph Mode however does more than just create these structures.
+It also augments them with elements to assist with visualisation,
+editing and application to various fields of endeavour.
+
+Thus, Graph Mode might be useful for creating flow charts,
+entity--relationship diagrams, URL diagrams, electronic circuit
+diagrams, piping and instrument diagrams and other types of diagrams
+involving objects which are related to each other in some way.
+
+@node Getting Started
+@section Getting Started
+To enter graph mode use @kbd{M-x graph-mode}.
+This will create a new buffer and set graph-mode as its major mode.
+
+To create a new graph, you must add one or more vertices
+(@pxref{Adding Vertices}).
+Afterwards you may optionally add some edges (@pxref{Adding Edges}) and you
+can modify the properties of the edges and vertices.
+
+@node Starting Again
+@section Starting Again
+@cindex deleting all verteces
+
+Vertices and Edges may be deleted individually (@pxref{Deleting Vertices} and
+@ref{Deleting Edges}).  Alternatively, you can delete them all in one
+operation.
+
+To delete all vertices and edges, effectively deleting the entire graph,
+press @kbd{C}.
+
+@node Rotating graphs
+@section Rotating graphs
+@cindex rotation
+
+You can rotate a graph by pressing @kbd{r}.
+This does not rotate the graph's image.
+Instead it applies a transformation to the locii of the vertices.
+The orientation of the graph's components remain unchanged and the graph
+after rotation is isomorphic to that before rotation.
+
+
+@node Vertices
+@chapter Vertices
+@cindex vertex
+@cindex vertices
+
+A @dfn{vertex} (plural ``vertices'') is a component in a graph which can have
+a relationship to other vertices (or to itself).
+By default, a vertex is represented by a circle, but this can be
+changed  @pxref{Vertex Shape}.
+
+@node Adding Vertices
+@section Adding Vertices
+@cindex adding vertices
+
+To add a vertex press @kbd{v a}.
+You will see a prompt in the minibuffer asking for the name of the new vertex.
+You can use any string as the name of the vertex provided there is not
+already a vertex with that name and it complies with the syntax rules
+for graph-mode identifiers.
+
+@node Deleting Vertices
+@section Deleting Vertices
+@cindex deleting vertices
+
+To add a vertex press @kbd{v d}.
+You will see a prompt in the minibuffer asking for the name of a vertex.
+Enter the name of the vertex you wish to delete.
+You can use tab completion to help find and enter the name.
+@xref{Completion, tab completion, tab completion, emacs} for information.
+
+If the vertex has any edges, then those edges will also be deleted.
+
+@node Changing Vertex Properties
+@section Changing Vertex Properties
+@cindex vertex properties
+@cindex properties of vertices
+
+A vertex has a set of properties which determine how it is presented.
+You can change these properties using the vertex menu.
+@xref{The Vertex Menu}.
+
+Press @kbd{v e} and you will be prompted for the name of the vertex you wish
+to edit.
+After entering the the name of the vertex to edit, the vertex menu
+will appear.
+Alternatively, you can put the mouse cursor over the vertex you wish
+to edit and double click @key{mouse-1}.
+
+@node Relocating Vertices
+@section Relocating Vertices
+@cindex vertex location
+@cindex vertex position
+@cindex moving vertices
+@cindex relocating vertices
+
+One property that you will often wish to change is the vertex's position.
+You can do this using the mouse.
+Place the mouse cursor over the vertex you wish to move, and hold down
+@key{mouse-1}.  Move the mouse to the new position and release @key{mouse-1}.
+
+The vertex and the corresponding ends of all its edges will move to the new
+position.
+To assist alignment of vertices, use the grid. @pxref{The Grid}.
+
+To move several vertices together, you can select them, by dragging
+a rectangle enclosing all the vertices to be moved.  The selected area is
+drawn in the buffer.  Then drag one of the selected vertices to its new
+position.
+
+@node The Vertex Menu
+@section The Vertex Menu
+@cindex menu, vertex menu
+
+The vertex menu allows you to change the properties of a vertex.
+It appears similar to that shown in  @ref{fig_ex1}.
+
+@float Figure,fig_ex1
+@example
+Editing Vertex:     control-centre
+
+Colour:             magenta        [ Choose ]  (sample)
+Size:               50
+Shape:              (*) ellipse
+                    ( ) rectangle
+Aspect:             1.00
+
+Font Size:          30
+Font Family:        [ Choose ] Sans Serif
+Font Style:         (*) normal
+                    ( ) italic
+                    ( ) oblique
+
+Label:              Control Centre
+
+[Save]  [Cancel]  [Reset]
+@end example
+@end float
+
+To alter a vertex's property, change the property in the menu and
+select the @samp{Save} button.
+Clicking the @samp{Cancel} button will close the menu without saving.
+Clicking the @samp{Reset} button will reload the properties from the vertex.
+
+
+@node Vertex Properties
+@section Vertex Properties
+@cindex vertex properties
+@cindex properties of vertices
+
+Vertex properties determine certain traits of a vertex and how they
+are visually represented.
+Normally they are manipulated using the vertex menu.
+@xref{The Vertex Menu}.
+
+@node Vertex Colour
+@subsection Vertex Colour
+@cindex colour of vertices
+
+The vertex colour property determines the colour with which the
+vertex's outline will be shown.
+@xref{Colors, Colours, Colours, emacs} for information about
+the colours and how to specify them.
+
+@node Vertex Size
+@subsection Vertex Size
+@cindex size of verteces
+@cindex vertex size
+
+The vertex size property determines the size in pixels of the
+vertex's visual representation.
+
+@node Vertex Shape
+@subsection Vertex Shape
+@cindex shape of vertices
+
+The vertex shape property determines the shape of the
+vertex's visual representation.
+Valid shapes are:
+@itemize
+@item ellipse
+@item rectangle
+@end itemize
+Note that a circle is an ellipse and a square is a rectangle.
+To set a vertex to these particular cases, change the @ref{Vertex Aspect} to 1.
+
+@node Vertex Aspect
+@subsection Vertex Aspect
+@cindex aspect ratio of vertices
+
+The vertex aspect property is the aspect ratio of the shape with which
+the vertex is visually represented.
+If the @ref{Vertex Shape} is @samp{ellipse} and the aspect is 1.0
+then the vertex will be represented by a circle.
+Similarly, if the @ref{Vertex Shape} is @samp{rectangle} and the aspect is 1.0
+then the vertex will be represented by a square.
+
+@node Vertex Label
+@subsection Vertex Label
+@cindex label, vertex labels
+
+The vertex label property is a string with which the vertex will be
+annotated.  By default, the label corresponds to its name.
+Changing the name from the default should be done with care, since
+this might confuse people when they need to refer to the vertex.
+However, sometimes it might be desirable to set the label to a more
+verbose string based on the name.
+For example, if there is a vertex called @samp{cpu}, then you might
+want to set the label to @samp{Central Processing Unit}.
+On the other hand, it is probably not a good idea to have vertex whose
+name is @samp{apple} and whose label is @samp{Treatment Plant}.
+
+@node Edges
+@chapter Edges
+@cindex edges
+An @dfn{edge} is a component in a graph which represents a
+relationship between two vertices.
+These two vertices need not be distinct
+(a vertex can have a relationship to itself).
+
+In Graph Mode, an edge is represented by a line.  Each end of the line
+terminates at a vertex.
+
+@node Adding Edges
+@section Adding Edges
+@cindex adding edges
+
+To add an edge press @kbd{e a}.
+In the minibuffer, you will be prompted for the name of a vertex
+@samp{Enter name of vertex 0:}
+Here you should enter the name of an existing vertex.
+You can use tab completion to help find and enter the name
+(@pxref{Completion, tab completion, tab completion, emacs})
+
+This vertex will become the @dfn{proximal} end of the new edge.
+Then, you will again be prompted for the name of a vertex:
+@samp{Enter name of vertex 1:}
+This vertex will become the @dfn{distal} end of the new edge.
+
+Finally, you will be prompted for the name of the new edge.
+Enter the name you wish the new edge to be called, and the edge will
+be created for you.
+
+It is perfectly acceptable to add an edge between two vertices where an edge
+already exists.  In this case, the edges will be displayed slightly offset
+from one another so that they can be visually distinguished.
+
+@node Deleting Edges
+@section Deleting Edges
+@cindex deleting edges
+
+To delete an edge press @kbd{e d}.
+In the minibuffer, you will be prompted for the name of the edge to delete
+@samp{Enter name of edge to delete:}
+Again, you can use tab completion to help find and enter the name
+(@pxref{Completion, tab completion, tab completion, emacs})
+
+The edge will be deleted.  Both of the terminating vertices will remain.
+
+
+@node Changing Edge Properties
+@section Changing Edge Properties
+@cindex edge properties
+@cindex properties of edges
+
+A edge has a set of properties which determine how it is presented.
+You can change these properties using the edge menu.
+Press @kbd{e e} and you will be prompted for the name of the edge you wish
+to edit.
+After entering the the name of the edge to edit, the edge menu will appear.
+
+@node The Edge Menu
+@section The Edge Menu
+@cindex menu, edge menu
+
+The edge menu allows you to change the properties of an edge.
+It looks similar to the example depicted in @ref{fig_ex2}.
+
+@float Figure,fig_ex2
+@example
+Editing Edge:    appointment
+Connects employer with employee
+
+Colour:          green   [ Choose ]  (sample)
+Handle:          (0.5 . -0.05)
+
+Font Size:       25
+Font Family:     [ Choose ] Sans Serif
+Font Style:      (*) normal
+                 ( ) italic
+                 ( ) oblique
+
+Cadence:         nil
+
+Proximal End:    [ Choose ] None
+Distal End:      [ Choose ] None
+
+Label:           Appointment
+
+[Save]  [Cancel]  [Reset]
+@end example
+@end float
+
+To alter a edge's property, change the property in the menu and
+select the @samp{Save} button.
+Clicking the @samp{Cancel} button will close the menu without saving.
+Clicking the @samp{Reset} button will reload the properties from the edge.
+
+@node Edge Properties
+@section Edge Properties
+@cindex edge properties
+@cindex properties of edges
+
+Edge properties determine certain traits of a edge and how they
+are visually represented.
+Normally they are manipulated using the edge menu.
+@xref{The Edge Menu}.
+
+@node Edge Colour
+@subsection Edge Colour
+@cindex colour of edges
+
+The edge colour property determines the colour with which the
+edge will be shown.
+@xref{Colors, Colours, Colours, emacs} for information about
+the colours and how to specify them.
+
+@node Edge Handle
+@subsection Edge Handle
+@cindex handle, edge handle
+@cindex edge handle
+@cindex bending edges
+
+The edge handle is a cons describing where the @dfn{handle} of the edge is
+located.
+The handle determines the shape of the edge.
+You can ``bend'' an edge by setting the cdr of the handle to a non-zero value.
+
+The car of the handle is the parametric distance from the edge's proximal end.
+That is to say, 0.0 is the proximal end and 1.0 is the distal end.
+The cdr of the handle is the perpendicular distance from the mid point between
+the two ends.
+
+The default handle position is (0.5 . 0.0) which is the mid point between the
+two ends.  In this case, the edge will be drawn as a straight line.
+
+Sometimes, one wants the edge to be drawn as a curve.
+One reason to do this, is to make the graph a @dfn{plane graph}, whilst preserving
+some desired location of the verteces.
+
+@node Edge Cadence
+@subsection Edge Cadence
+@cindex cadence
+@cindex dashed edges
+
+The edge cadence property is used to set the pattern of the line displaying the
+edge.  It must be a list of numbers.
+
+There are three cases which determine how it is used.
+@enumerate
+@item If cadence is nil, then the edge is shown as a solid line.
+@item If cadence has an even number of elements, then each odd element is
+the number of pixels for which the edge is visible and each even element is
+the number
+of pixels for which the edge is not visible.
+@item If cadence has a odd number of elements, then this is treated like
+case 2 (above) as if each element were duplicated.
+@end enumerate
+
+For example, @samp{(10 5)}
+shows the edge as a line with 10 pixels visible and 5 pixels not visible,
+repeated throughout the length of the line.
+Whereas both @samp{10 10} and @samp{10} show the edge as a line with
+10 pixels visible and 10 pixels not visible, repeated throughout the length of
+the line.
+
+@node Edge Proximal and Distal Ends
+@subsection Edge Proximal and Distal Ends
+@cindex ends of edges
+
+There are two properties which control how each end of the edge is displayed.
+The valid values are:
+@table @samp
+@item nil
+The end is plain.
+@item 'arrow
+The end is shown as an arrowhead.
+@item 'many, 'zero-or-one, 'zero-or-many, 'many-or-one, 'one
+The end is shown as the respective E-R notation.
+@end table
+
+@node Edge Label
+@subsection Edge Label
+@cindex label, edge labels
+
+The edge label property is a string with which the edge will be
+annotated.
+By default, the label corresponds to its name.
+Changing the name from the default should be done with care, since
+this might confuse people when they need to refer to the edge.
+However, sometimes it might be desirable to set the label to a more
+verbose string based on the name.
+
+
+@node Special Graphs
+@chapter Special Graphs
+Mathematicians have an interest in certain special graphs.
+Graph Mode has functions to create these.
+
+@node Complete Graphs
+@section Complete Graphs
+@cindex complete graphs
+
+A @dfn{complete graph} is a graph in which every vertex is connected
+to every other vertex by exactly one edge.
+
+To insert a complete graph with @var{n} vertices press @kbd{k @var{n}},
+where @var{n} is the number of vertices in the graph.
+
+
+@node Circular Graphs
+@section Circular Graphs
+@cindex circular graphs
+
+A @dfn{circular graph} is a graph in which there is exactly one
+circuit which includes every vertex.
+
+To insert a circular graph with @var{n} vertices press @kbd{c @var{n}},
+where @var{n} is the number of vertices in the graph.
+
+
+@node Graph K_3_3
+@section Graph K_3_3
+@cindex utility graph
+
+The graph @math{K_{3,3}}, also known as the ``utility graph'' is of particular
+interest to discrete mathematicians, because it is one of the simplest graphs
+which is non-planar.
+It is a complete, bipartite graph on six vertices divided into two subsets
+of size three each, with edges joining every vertex in one subset to
+every vertex in the other subset.
+
+To insert this graph, type @kbd{M-x graph-insert-k-3-3}.
+
+@node The Petersen Graph
+@section The Petersen Graph
+@cindex Petersen graph
+
+The Petersen graph is a connected, non-bridging graph with ten vertices each of
+degree three, and fifteen edges.
+It is a non-planar graph which is a counter-example to many conjectures in graph
+theory.
+
+To insert this graph, type @kbd{M-x graph-insert-petersen}.
+
+
+@node The Grid
+@chapter The Grid
+@cindex grid
+
+When entering Graph Mode, you will notice a rectangular grid on the background
+of the window.
+This is to assist alignment of vertices.
+
+When you drag a vertex (@pxref{Relocating Vertices}), the vertex
+has an affinity towards lines on grid.
+
+There are several variables which you can customize
+(@pxref{Customization, Customize, Customize, emacs}) to adjust this behaviour:
+
+@deftypevr grid posint graph-grid-spacing
+The distance in pixels between positions on the grid.
+@end deftypevr
+
+@deftypevr grid boolean graph-grid-visble
+Whether or not the grid is visible.
+@end deftypevr
+
+@deftypevr grid color graph-grid-color
+The colour in which the grid will be rendered.
+@end deftypevr
+
+@deftypevr grid boolean graph-snap-to-grid
+When this variable is nil, vertices will have no affinity towards the grid
+lines, even if the grid is visible.
+@end deftypevr
+
+@node Exporting a Graph
+@chapter Exporting a Graph
+@cindex saving
+@cindex exporting
+
+There are no special provisions to save or export a graph.
+Simply save the buffer in the normal way
+@xref{Saving, Saving, Saving, emacs}.
+This will create a file which you can later load and continue editing.
+It is best to save to a file name ending in ``.gph''
+
+@node Editing using Third Party Tools
+@section Editing using Third Party Tools
+@cindex SVG
+
+Graphs saved by Graph Mode are SVG (Scalable Vector Graphics) files.
+So you can load them into an external editor such as Inkscape and process
+them there.
+However such tools are typically cognisant only of the visual representation of
+the graph, and are not aware of the constraints and conventions to which
+graphs must conform.
+For this reason, changes made by an external tool might not be taken into
+account if you later try to edit that graph using Graph Mode.
+
+@node Loading existing Graphs
+@section Loading existing Graphs
+@cindex loading graphs
+@cindex opening graphs
+
+To load an existing file for editing by Graph Mode, simply visit the file
+(@pxref{Visiting, Visiting, Visiting, emacs}) in the normal way.
+
+@node Index
+@unnumbered Index
+@printindex cp
+
+@bye
+
+@c  LocalWords:  minibuffer emacs

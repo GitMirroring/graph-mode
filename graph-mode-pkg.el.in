@@ -1,0 +1,3 @@
+;;  -*- no-byte-compile: t -*-
+(define-package %%NAME%% %%VERSION%%
+  "Create, edit and export graphs comprising descrete vertices and edges")
