@@ -938,7 +938,13 @@ new vertices."
                           (append
                            (plist-get e0 :edges)
                            orphans)))
-         (dangling-ends nil))
+         (dangling-ends nil)
+         (doubled-edges (delq id
+                              (plist-get
+                               (gethash
+                                (car ends)
+                                (vtable grph))
+                               :edges))))
 
     (graph--edge-delete grph id)
     (remhash (cdr ends) (vtable grph))
@@ -963,7 +969,16 @@ new vertices."
                 (plist-put (gethash (car end) et)
                            :vertices (cdr end))
                 et))
-     dangling-ends)))
+     dangling-ends)
+
+    ;; Bend all the edges touching the consolidated vertex
+    (mapc (lambda (pr)
+            (bend-edges grph (car pr) (cdr pr)))
+             (mapcar (lambda (x)
+                                (plist-get
+                                 (gethash x (etable grph))
+                                 :vertices))
+                              doubled-edges))))
 
 (defun graph-edge-elide (name)
   "Remove the edge called NAME and merge its terminating vertices into one"
