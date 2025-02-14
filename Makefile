@@ -53,19 +53,21 @@ really-clean: clean
 
 
 
+TEST_FILES=bezier-test.el graph-test.el transform-test.el xcss-test.el
+
 .PHONY: check check0 check1 check2 check3
 check: check0 check1 check2 check3
 
-check0: $(EL_FILES)
+check0: $(EL_FILES) $(TEST_FILES)
 	emacs -batch --eval='(let() (push "$(PWD)" load-path) $(foreach f,$^,(load-file "$f")) (ert-run-tests-batch t))'
 
-check1: $(EL_FILES)
+check1: $(EL_FILES) $(TEST_FILES)
 	! grep -n '^ *)[ )]*$$' $^
 	! grep -n '^ *([ (]*$$' $^
 
-check2: $(EL_FILES)
+check2: $(EL_FILES) $(TEST_FILES)
 	codespell $^
 
-check3: $(EL_FILES)
+check3: $(EL_FILES) $(TEST_FILES)
 	! grep '	' $^
 	! grep ' $$' $^

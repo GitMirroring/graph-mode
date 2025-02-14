@@ -91,42 +91,3 @@ by BZ at the parametric position T."
   (reverse (l-to-lcons-x l nil)))
 
 (provide 'bezier)
-
-
-
-(require 'ert)
-
-(ert-deftest bt-naive-factorial ()
-  (should (eql 1 (naive-factorial 0)))
-  (should (eql 1 (naive-factorial 1)))
-  (should (eql 120 (naive-factorial 5)))
-  (ert-pass))
-
-(ert-deftest bt-factorial ()
-  (should (eql 1 (factorial 0)))
-  (should (eql 1 (factorial 1)))
-  (should (eql 120 (factorial 5)))
-
-  (dolist (x `(190 60 29 98 3 309 123 49))
-    (should (eql (naive-factorial x)
-                 (factorial x))))
-  (ert-pass))
-
-(ert-deftest bt-partial-factorial ()
-  (should (eql 1 (partial-factorial 1 0)))
-  (should (eql 20 (partial-factorial 5 3)))
-
-  (dolist (x `((90 .  42) (34 . 18) (6 . 3)))
-    (should (eql (partial-factorial (car x) (cdr x))
-                 (/ (naive-factorial (car x))
-                    (naive-factorial (cdr x))))))
-  (ert-pass))
-
-(ert-deftest bt-binomial ()
-  (should (eql 3 (binomial 3 2)))
-  (should (eql 1 (binomial 5 5)))
-
-  (dolist (x `((3 . 2) (5 .  2) (5 . 3) (16 . 5) (123 . 34) (456 . 342)))
-    (eql (binomial (car x) (cdr x))
-         (naive-binomial (car x) (cdr x))))
-  (ert-pass))
