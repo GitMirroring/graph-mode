@@ -342,9 +342,9 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
 
 (defun draw-scene (window)
   "Redraw the scene in WINDOW."
-  (when (and (buffer-local-boundp 'the-graph (window-buffer window))
-             the-graph
-             (windowp window))
+  (when (and (windowp window)
+             (buffer-local-boundp 'the-graph (window-buffer window))
+             the-graph)
     (let ((grph (buffer-local-value 'the-graph (window-buffer window))))
       (when graph-debug
         (unless (graph-consistent-p grph)
