@@ -273,9 +273,12 @@ Then, you will again be prompted for the name of a vertex:
 @samp{Enter name of vertex 1:}
 This vertex will become the @dfn{distal} end of the new edge.
 
-Finally, you will be prompted for the name of the new edge.
+Finally, unless @env{graph-auto-edge-name} is true
+you will be prompted for the name of the new edge.
 Enter the name you wish the new edge to be called, and the edge will
 be created for you.
+If @env{graph-auto-edge-name} is true then a name will be automatically
+assigned.
 
 It is perfectly acceptable to add an edge between two vertices where an edge
 already exists.  In this case, the edges will be displayed slightly offset
@@ -431,8 +434,9 @@ The end is shown as the respective E-R notation.
 
 The edge label property is a string with which the edge will be
 annotated.
-By default, the label corresponds to its name.
-Changing the name from the default should be done with care, since
+By default, the label corresponds to its name, unless the custom variable
+@env{graph-auto-edge-name} is non-nil.
+Changing the name should be done with care, since
 this might confuse people when they need to refer to the edge.
 However, sometimes it might be desirable to set the label to a more
 verbose string based on the name.
@@ -490,8 +494,16 @@ theory.
 To insert this graph, type @kbd{M-x graph-insert-petersen}.
 
 
+@node Customization
+@chapter Customization
+@cindex customization
+
+There are several variables which you can customize
+(@ref{Customization, Customize, Customize, emacs}) to adjust the behaviour of
+graph mode.
+
 @node The Grid
-@chapter The Grid
+@section The Grid
 @cindex grid
 
 When entering Graph Mode, you will notice a rectangular grid on the background
@@ -500,9 +512,6 @@ This is to assist alignment of vertices.
 
 When you drag a vertex (@pxref{Relocating Vertices}), the vertex
 has an affinity towards lines on grid.
-
-There are several variables which you can customize
-(@pxref{Customization, Customize, Customize, emacs}) to adjust this behaviour:
 
 @deftypevr grid posint graph-grid-spacing
 The distance in pixels between positions on the grid.
@@ -520,6 +529,14 @@ The colour in which the grid will be rendered.
 When this variable is nil, vertices will have no affinity towards the grid
 lines, even if the grid is visible.
 @end deftypevr
+
+@node Miscellaneous
+@section  Miscellaneous
+
+@deftypevr edge boolean graph-auto-edge-name
+If this variable is non-nil, then then the names of edges will be automatically assigned, and their labels will be set to the empty string.
+@end deftypevr
+
 
 @node Exporting a Graph
 @chapter Exporting a Graph

@@ -1245,10 +1245,15 @@ with a prefix argument."
                                                (selected-window))
                      (completing-read-vertices "Enter name of vertex 1: "
                                                (selected-window))
-                     (let ((ename ""))
-                       (while (not (xml-name-p ename))
-                         (setq ename (read-string "Enter name of new edge: ")))
-                         ename)))
+                     (if graph-auto-edge-name
+                         ""
+                       (let ((ename ""))
+                         (while (not (xml-name-p ename))
+                           (setq ename (read-string "Enter name of new edge: ")))
+                         ename))))
+
+  (when (string-equal "" name)
+    (setq name (graph-make-unique-id (format "e-%s-%s" vn0 vn1) the-graph)))
 
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
@@ -1261,6 +1266,8 @@ with a prefix argument."
         (vx1 (intern vn1)))
 
     (graph--add-edge the-graph vx0 vx1 id)
+    (when graph-auto-edge-name
+      (edge-set-property the-graph id :label ""))
     (draw-scene (selected-window))))
 
 
@@ -1418,11 +1425,21 @@ with a prefix argument."
 
 (defun vertex-relocate (graph v x y)
   "Move vertex V  in GRAPH to position X, Y"
+  (vertex-set-property graph v :coords (cons x y)))
+
+(defun vertex-set-property (graph v prop value)
+  "Set the property PROP of vertex V in GRAPH to VALUE"
   (let* ((vv (gethash v (vtable graph))))
     (puthash v
-             (plist-put vv :coords (cons x y))
+             (plist-put vv prop value)
              (vtable graph))))
 
+(defun edge-set-property (graph e prop value)
+  "Set the property PROP of edge E in GRAPH to VALUE"
+  (let* ((ee (gethash e (etable graph))))
+    (puthash e
+             (plist-put ee  prop value)
+             (etable graph))))
 
 (defun graph-insert-circuit (n)
   "Create a circuit graph (C_n) with N vertices"

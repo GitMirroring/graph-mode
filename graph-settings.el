@@ -91,6 +91,11 @@
   :group 'vertex
   :type `(color))
 
+(defcustom graph-auto-edge-name t
+  "True if the name of a new edge should be automatically chosen."
+  :group 'edge
+  :type `(boolean))
+
 (defcustom graph-default-edge-color "green"
   "The colour in which edges will be rendered by default."
   :group 'edge
