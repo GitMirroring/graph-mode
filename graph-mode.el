@@ -1548,6 +1548,21 @@ Key bindings:
     (define-key graph-mode-map (kbd "<down-mouse-1>")
       'graph-vertex-drag)
 
+    (easy-menu-define nil graph-mode-map
+      "A menu for many common commands in Graph Mode"
+      '("Graph-Mode"
+        ["Vertex Add" graph-vertex-add t]
+        ["Edge Add" graph-edge-add
+         (< 0 (hash-table-count (vtable the-graph)))]
+        "--"
+        ["Insert K_n" graph-insert-complete t]
+        ["Insert C_n" graph-insert-circuit t]
+        ["Insert K_3,3" graph-insert-k-3-3 t]
+        ["Insert Petersen" graph-insert-petersen t]
+        "--"
+        ["Clear" graph-clear
+         (< 0 (hash-table-count (vtable the-graph)))]))
+
     ;; Since down-mouse-1 will always swallow any click events, this
     ;; binding has no effect, except to provide appropriate
     ;; information for describe-mode
@@ -1603,6 +1618,7 @@ Key bindings:
     (define-key graph-mode-map (kbd "SPC") 'undefined)
     (define-key graph-mode-map (kbd "b") 'undefined)
     (define-key graph-mode-map (kbd "f") 'undefined)
+    (define-key graph-mode-map [menu-bar lisp-interaction] 'undefined)
 
     (setq-local image-type 'svg)
     (setq-local window-size-change-functions
