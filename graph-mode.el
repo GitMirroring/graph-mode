@@ -37,6 +37,8 @@
 
 (make-local-variable 'the-graph)
 (make-local-variable 'the-defaults)
+
+;; This is a plist of the containing (:x :y :width :height)
 (make-local-variable 'the-selection)
 
 (setq-local edge-count 0)
@@ -650,7 +652,7 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
     hit))
 
 (defun find-selected-vertices (grph selection)
-  "Return all vertices in GRAPH enclosed by SELECTION"
+  "Return a list containing all vertices in GRAPH enclosed by SELECTION"
   (when selection
     (let ((vv nil))
       (maphash (lambda (key value)
@@ -667,11 +669,11 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
 
 
 (defun snap-to-grid (mouse-pos)
-  "Like snap-to-grid-x but takes and returns a cons."
-  (cons (snap-to-grid-x (car mouse-pos))
-    (snap-to-grid-x (cdr mouse-pos))))
+  "Like snap-to-grid-scalar but takes and returns a cons."
+  (cons (snap-to-grid-scalar (car mouse-pos))
+    (snap-to-grid-scalar (cdr mouse-pos))))
 
-(defun snap-to-grid-x (mouse-pos)
+(defun snap-to-grid-scalar (mouse-pos)
   "Do the snap-to-grid thing when appropriate.
 
 If 'graph-snap-to-grid' is nil, then return MOUSE-POS. Otherwise
@@ -688,6 +690,62 @@ rounded number to that value.  Otherwise return MOUSE-POS"
       (if (> (abs (- nearest mouse-pos)) (/ graticle 4))
           mouse-pos
     nearest))))
+
+(defun graph-vertex-align-horizontally (vertices)
+  "Align vertices horizontally"
+  (interactive (list (if the-selection
+                         (find-selected-vertices the-graph the-selection)
+                       (read-from-minibuffer "Enter a list of vertices: "
+                                             "(" nil t))))
+  (let* ((sum
+          (seq-reduce (lambda (acc x)
+                        (+ acc (cdr
+                                (plist-get
+                                 (gethash x (vtable the-graph))
+                                 :coords))))
+                      vertices 0))
+         (mean (/ sum (length vertices))))
+
+    (mapc
+     (lambda (x)
+       (let* ((vv (gethash x (vtable the-graph)))
+              (pos (plist-get vv :coords)))
+         (puthash x
+                  (plist-put vv :coords (cons (car pos)
+                                              (snap-to-grid-scalar mean)))
+                  (vtable the-graph))))
+     vertices)
+    (setq the-selection nil)
+    (draw-scene (selected-window))))
+
+
+(defun graph-vertex-align-vertically (vertices)
+  "Align vertices vertically"
+  (interactive (list (if the-selection
+                         (find-selected-vertices the-graph the-selection)
+                       (read-from-minibuffer "Enter a list of vertices: "
+                                             "(" nil t))))
+  (let* ((sum
+          (seq-reduce (lambda (acc x)
+                        (+ acc (car
+                                (plist-get
+                                 (gethash x (vtable the-graph))
+                                 :coords))))
+                      vertices 0))
+         (mean (/ sum (length vertices))))
+
+    (mapc
+     (lambda (x)
+       (let* ((vv (gethash x (vtable the-graph)))
+              (pos (plist-get vv :coords)))
+         (puthash x
+                  (plist-put vv :coords (cons
+                                         (snap-to-grid-scalar mean)
+                                         (cdr pos)))
+                  (vtable the-graph))))
+     vertices)
+    (setq the-selection nil)
+    (draw-scene (selected-window))))
 
 (defun posn-x-y-scaled (sp)
   "Call posn-x-y on SP and scale the result."
@@ -1559,6 +1617,9 @@ Key bindings:
         ["Insert C_n" graph-insert-circuit t]
         ["Insert K_3,3" graph-insert-k-3-3 t]
         ["Insert Petersen" graph-insert-petersen t]
+        "--"
+        ["Align Horizontally" graph-vertex-align-horizontally the-selection]
+        ["Align Vertically" graph-vertex-align-vertically the-selection]
         "--"
         ["Clear" graph-clear
          (< 0 (hash-table-count (vtable the-graph)))]))
