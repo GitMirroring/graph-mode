@@ -788,11 +788,11 @@ rounded number to that value.  Otherwise return MOUSE-POS"
            ((memq (car mods) `(click double triple drag))
             (setq repeat nil))
 
-
            (t
             ;; Set the selection on button down
             (when (memq (car mods) `(down))
-              (setq selection (find-selected-vertices the-graph the-selection)))
+              (setq selection (find-selected-vertices the-graph the-selection))
+              (setq the-selection nil))
 
             (let* ((psn-list (event-start evt))
                    (now (posn-timestamp psn-list))
@@ -805,13 +805,15 @@ rounded number to that value.  Otherwise return MOUSE-POS"
                                 (let* ((vprops (gethash v (vtable the-graph)))
                                        (posn (plist-get vprops :coords)))
                                   (puthash v
-                                           (plist-put vprops :coords (cons
-                                                                      (+ (car posn)
-                                                                         (- (car current-posn)
-                                                                            (car start-posn)))
-                                                                      (+ (cdr posn)
-                                                                         (- (cdr current-posn)
-                                                                            (cdr start-posn)))))
+                                           (plist-put vprops
+                                                      :coords
+                                                      (cons
+                                                       (+ (car posn)
+                                                          (- (car current-posn)
+                                                             (car start-posn)))
+                                                       (+ (cdr posn)
+                                                          (- (cdr current-posn)
+                                                             (cdr start-posn)))))
                                            (vtable the-graph))))
                               selection)
                         (setq start-posn current-posn))
@@ -1556,6 +1558,10 @@ Each element of L should be a cons of the form (KEY . VALUE)"
         (import-table (alist-get 'edges spec) (etable the-graph))
         spec))))
 
+(defun graph-not-empty (grph)
+  "Return non-nil if there is at least one vertex in GRPH"
+  (< 0 (hash-table-count (vtable grph))))
+
 ;;;###autoload
 (define-derived-mode graph-mode image-mode "Graph"
   "A major mode to create, edit and display discrete element graph diagrams.
@@ -1579,7 +1585,8 @@ Key bindings:
         (normal-mode)
         (let* ((name (generate-new-buffer-name "graph.gph"))
                (outbuf (get-buffer-create name)))
-          (lwarn 'graph :debug "Buffer is not empty. Created new buffer \"%s\"." name)
+          (lwarn 'graph :debug "Buffer is not empty. Created new buffer \"%s\"."
+                 name)
           (switch-to-buffer outbuf)
           (graph-mode))))
 
@@ -1588,6 +1595,10 @@ Key bindings:
     (set-mouse-color (frame-parameter nil 'mouse-color))
 
     (advice-add 'undo :after #'import-graph)
+    (advice-add 'keyboard-quit :before (lambda ()
+                                         (when (derived-mode-p 'graph-mode)
+                                           (setq the-selection nil)
+                                           (graph-redraw))))
 
     (define-key graph-mode-map (kbd "s s") 'graph-transform-set-scale)
 
@@ -1611,7 +1622,7 @@ Key bindings:
       '("Graph-Mode"
         ["Vertex Add" graph-vertex-add t]
         ["Edge Add" graph-edge-add
-         (< 0 (hash-table-count (vtable the-graph)))]
+         (graph-not-empty the-graph)]
         "--"
         ["Insert K_n" graph-insert-complete t]
         ["Insert C_n" graph-insert-circuit t]
@@ -1622,7 +1633,7 @@ Key bindings:
         ["Align Vertically" graph-vertex-align-vertically the-selection]
         "--"
         ["Clear" graph-clear
-         (< 0 (hash-table-count (vtable the-graph)))]))
+         (graph-not-empty the-graph)]))
 
     ;; Since down-mouse-1 will always swallow any click events, this
     ;; binding has no effect, except to provide appropriate
