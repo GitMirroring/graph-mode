@@ -34,6 +34,7 @@
 (require 'graph-settings)
 (require 'bezier)
 (require 'xcss)
+(require 'color)
 
 (make-local-variable 'the-graph)
 (make-local-variable 'the-defaults)
@@ -340,6 +341,19 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
       (cons k v)
     nil)))))
 
+(defun graph--grid-color (frame)
+  "Return the colour of the grid lines"
+  (if graph-auto-grid-color
+      (let ((cc
+             (color-complement
+              (frame-parameter frame
+                               'background-color))))
+
+        (color-rgb-to-hex (nth 0 cc)
+                          (nth 1 cc)
+                          (nth 2 cc) 2))
+    graph-grid-color))
+
 (defun draw-scene (window)
   "Redraw the scene in WINDOW."
   (when (and (windowp window)
@@ -391,7 +405,7 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
                          'line
                          `((y1 . "0%")
                            (y2 . "100%")
-                           (stroke . ,graph-grid-color)
+                           (stroke . ,(graph--grid-color (window-frame window)))
                            (opacity . "0.3"))))
 
               (dom-node 'pattern
@@ -403,7 +417,7 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
                          'line
                          `((x1 . "0%")
                            (x2 . "100%")
-                           (stroke . ,graph-grid-color)
+                           (stroke . ,(graph--grid-color (window-frame window)))
                            (opacity . "0.3"))))
 
               (dom-node 'marker

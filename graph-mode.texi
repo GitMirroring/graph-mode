@@ -521,8 +521,14 @@ The distance in pixels between positions on the grid.
 Whether or not the grid is visible.
 @end deftypevr
 
+@deftypevr grid boolean graph-auto-grid-color
+If this variable is non-nil, then the colour of the grid will be automatically
+chosen so as to give a good contrast with the frame's background.
+@end deftypevr
+
 @deftypevr grid color graph-grid-color
 The colour in which the grid will be rendered.
+If @env{graph-auto-grid-color} is non-nil, then this value is ignored.
 @end deftypevr
 
 @deftypevr grid boolean graph-snap-to-grid
