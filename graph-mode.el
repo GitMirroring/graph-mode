@@ -682,6 +682,35 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
       vv)))
 
 
+(defun find-selected-edges (grph selection)
+  "Find all edges enclosed by the selection"
+  (let ((vertices (find-selected-vertices grph selection))
+        (complete-edges nil)
+        (edges nil))
+    ;; Create a alist EDGES which keyed by the id of the edge and
+    ;; whose value is the number of times it appears
+    (mapc (lambda (v)
+            (let ((ee (plist-get (gethash v (vtable grph)) :edges)))
+              (mapc (lambda (e)
+                      (let ((x (assq e edges)))
+                        (setq edges
+                              (cons
+                               (cons e
+                                     (if x
+                                         (1+ (cdr x))
+                                     1))
+                               edges))))
+                    ee)))
+          vertices)
+
+    ;; Iterate the alist taking all those members whose count > 1
+    (mapc (lambda (x)
+            (when (> (cdr x) 1)
+              (setq complete-edges
+                    (cons (car x) complete-edges))))
+          edges)
+    complete-edges))
+
 (defun snap-to-grid (mouse-pos)
   "Like snap-to-grid-scalar but takes and returns a cons."
   (cons (snap-to-grid-scalar (car mouse-pos))
@@ -1068,15 +1097,20 @@ new vertices."
 
 (defun graph-edge-delete (name)
   "Delete the edge called NAME"
-  (interactive (list (completing-read-edges
-                      "Enter name of edge to delete: "
-                      (selected-window))))
+  (interactive (list
+                (or (car
+                     (find-selected-edges the-graph the-selection))
+                    (intern (completing-read-edges
+                             "Enter name of edge to delete: "
+                             (selected-window))))))
 
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (graph--edge-delete the-graph (intern name))
-  (draw-scene (selected-window)))
+  (when name
+    (graph--edge-delete the-graph name)
+    (draw-scene (selected-window))))
+
 
 (defun graph--vertex-edit (vid)
   "Edit the vertex VID"
@@ -1593,6 +1627,10 @@ Each element of L should be a cons of the form (KEY . VALUE)"
   "Return non-nil if there is at least one vertex in GRPH"
   (< 0 (hash-table-count (vtable grph))))
 
+(defun graph-has-edges (grph)
+  "Return non-nil if there is at least one edge in GRPH"
+  (< 0 (hash-table-count (etable grph))))
+
 ;;;###autoload
 (define-derived-mode graph-mode image-mode "Graph"
   "A major mode to create, edit and display discrete element graph diagrams.
@@ -1654,6 +1692,8 @@ Key bindings:
         ["Vertex Add" graph-vertex-add t]
         ["Edge Add" graph-edge-add
          (graph-not-empty the-graph)]
+        ["Edge Delete" graph-edge-delete
+         (graph-has-edges the-graph)]
         "--"
         ["Insert K_n" graph-insert-complete t]
         ["Insert C_n" graph-insert-circuit t]
