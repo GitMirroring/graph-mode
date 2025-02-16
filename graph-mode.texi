@@ -39,8 +39,8 @@ It also augments them with elements to assist with visualisation,
 editing and application to various fields of endeavour.
 
 Thus, Graph Mode might be useful for creating flow charts,
-entity--relationship diagrams, URL diagrams, electronic circuit
-diagrams, piping and instrument diagrams and other types of diagrams
+entity--relationship diagrams, URL diagrams,
+and other types of diagrams
 involving objects which are related to each other in some way.
 
 @node Getting Started
