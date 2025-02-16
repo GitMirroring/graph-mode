@@ -42,9 +42,6 @@
 ;; This is a plist of the containing (:x :y :width :height)
 (make-local-variable 'the-selection)
 
-(setq-local edge-count 0)
-(setq-local vertex-count 0)
-
 (defun graph-toggle-display ()
   "Toggle between graph mode and xml mode"
   (interactive)
@@ -55,24 +52,24 @@
         (local-set-key (kbd "C-c C-c") 'graph-toggle-display))
     (major-mode-restore)))
 
-(defun stringify (s)
+(defun graph--stringify (s)
   "Create a string out of S if it isn't already a string"
   (if (stringp s)
       s
     (format "%S" s)))
 
-(defun stringify-svg (elt)
+(defun graph--stringify-svg (elt)
   (cond
-   ((true-consp elt) (cons (car elt) (stringify (cdr elt))))
+   ((graph--true-consp elt) (cons (car elt) (graph--stringify (cdr elt))))
    ((and elt (listp elt))
-    (mapcar 'stringify-svg elt))
+    (mapcar 'graph--stringify-svg elt))
    (elt)))
 
-(defun true-consp (c)
+(defun graph--true-consp (c)
   "Return t if C is a cons but (cdr C) is not"
   (and (consp c) (cdr c) (not (consp (cdr c)))))
 
-(defun svg-create-group (svg xy &optional id &rest args)
+(defun graph--svg-create-group (svg xy &optional id &rest args)
   "Create a group.  If XY must be a cons specifying the relative position
  of the elements in the group, or nil"
   (let* ((attr0 (svg--arguments svg args))
@@ -94,20 +91,20 @@ The centre of the ellipse is 0/0"
            (ry . ,y-radius)
            ,@(svg--arguments svg args)))))
 
-(defun render-vertex (svg xy height aspect label shape colour style)
+(defun graph--render-vertex (svg key xy height aspect label shape colour style)
   "Render a vertex with its label and other information"
   (svg--append
    svg
-   (let ((group (svg-create-group svg xy
-                                  (format "vertex-%d" vertex-count)
-                                  :class "graph-vertex"))
+   (let ((group (graph--svg-create-group svg xy
+                                         (format "vertex-%s"
+                                                 (symbol-name key))
+                                         :class "graph-vertex"))
          (width (round (* aspect height)))
          (args (if colour (list :stroke colour) nil))
          (font (if style
                    (list :style style)
                  nil)))
 
-     (setq vertex-count (1+ vertex-count))
      (cond ((eq shape 'rectangle)
             (apply 'svg-rectangle
                    (append
@@ -121,13 +118,14 @@ The centre of the ellipse is 0/0"
      (apply 'svg-text (append (list group label) font))
      group)))
 
-(defun render-edge (svg grph label edge handle colour cadence terminals style)
+(defun graph--render-edge
+    (svg grph key label edge handle colour cadence terminals style)
   "Render an edge between two nodes"
   (let* ((v0 (car edge))
          (v1 (cdr edge)))
 
-    (let ((ve0 (gethash v0 (vtable grph)))
-          (ve1 (gethash v1 (vtable grph))))
+    (let ((ve0 (gethash v0 (graph--vtable grph)))
+          (ve1 (gethash v1 (graph--vtable grph))))
 
       (unless ve0
         (message "Edge %S does not exist" v0))
@@ -138,21 +136,23 @@ The centre of the ellipse is 0/0"
       (when (and ve0 ve1)
         (svg--append
          svg
-         (let ((group (svg-create-group svg (fetch-vertex-position grph v0)
-                                        (format "edge-%d" edge-count)
-                                        :class "graph-edge")))
-           (setq edge-count (1+ edge-count))
+         (let ((group (graph--svg-create-group
+                       svg
+                       (graph--fetch-vertex-position grph v0)
+                       (format "edge-%s"
+                               (symbol-name key))
+                       :class "graph-edge")))
            (if (eq v0 v1)
-               (render-loop group label)
-             (render-connection group grph label v0 v1 handle colour cadence
+               (graph--render-loop group label)
+             (graph--render-connection group grph label v0 v1 handle colour cadence
                 terminals style))
            group))))))
 
-(defun fetch-vertex-position (grph v)
+(defun graph--fetch-vertex-position (grph v)
   "Return a cons (X . Y) which contains the coordinates of vertex V"
-  (plist-get (gethash v (vtable grph)) :coords))
+  (plist-get (gethash v (graph--vtable grph)) :coords))
 
-(defun render-loop (svg label)
+(defun graph--render-loop (svg label)
   "Render a loop (and edge with only one vertex) with LABEL and ANGLE angle"
   (let ((size 80))
     (svg-path svg
@@ -167,18 +167,18 @@ The centre of the ellipse is 0/0"
               :y (* 1.3 size))
     svg))
 
-(defun ellipse-perimeter (radius0 radius1 theta)
+(defun graph--ellipse-perimeter (radius0 radius1 theta)
   "Return a cons containing the coordinates of the point where an ellipse
 of radii RADIUS0, RADIUS1 intersects with a line though its centre at an
 angle THETA."
   (let* ((r (/ (* radius1 radius0)
-               (sqrt (+ (sqr (* radius0 (sin theta)))
-                        (sqr (* radius1 (cos theta)))))))
+               (sqrt (+ (graph--sqr (* radius0 (sin theta)))
+                        (graph--sqr (* radius1 (cos theta)))))))
          (x (* r (cos theta)))
          (y (* r (sin theta))))
     (cons x y)))
 
-(defun rectangle-perimeter (h-extent v-extent theta)
+(defun graph--rectangle-perimeter (h-extent v-extent theta)
   "Return a cons containing the coordinates of the point where rectangle
 of (* 2 H-EXTENT), (*2 V-EXTENT) intersects with a line though its centre at
 an angle THETA."
@@ -210,17 +210,17 @@ an angle THETA."
        v-extent))
      (t (error "No quadrant found")))))
 
-(defun render-connection (svg grph label vx0 vx1 handle colour cadence
+(defun graph--render-connection (svg grph label vx0 vx1 handle colour cadence
                   terminals style)
   "Render a true edge (one with distinct vertices) between VX0 and VX1.
 
 HANDLE is a cons (in cartesian coordinates) showing the relative position
  of the handle.  The string LABEL is displayed on the edge."
-  (let* ((pos0 (fetch-vertex-position grph vx0))
-         (pos1 (fetch-vertex-position grph vx1))
+  (let* ((pos0 (graph--fetch-vertex-position grph vx0))
+         (pos1 (graph--fetch-vertex-position grph vx1))
          (angle (atan (- (cdr pos1) (cdr pos0))
                       (- (car pos1) (car pos0))))
-         (magnitude (cartesian-distance pos1 pos0))
+         (magnitude (graph--cartesian-distance pos1 pos0))
          (dest (cons
                 (- (car pos1) (car pos0))
                 (- (cdr pos1) (cdr pos0))))
@@ -239,16 +239,16 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
           (- (cdr pos1) (cdr pos0) (cdr handlepos))
           (- (car pos1) (car pos0) (car handlepos))))
 
-         (dim0y (or (plist-get (gethash vx0 (vtable grph)) :size) graph-default-vertex-size))
-         (dim0x (* dim0y (or (plist-get (gethash vx0 (vtable grph)) :aspect) graph-default-vertex-aspect)))
-         (shape0 (or (plist-get (gethash vx0 (vtable grph)) :shape) 'ellipse))
-         (intersection0 (funcall (if (eq shape0 'rectangle) 'rectangle-perimeter 'ellipse-perimeter) dim0x dim0y
+         (dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :size) graph-default-vertex-size))
+         (dim0x (* dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
+         (shape0 (or (plist-get (gethash vx0 (graph--vtable grph)) :shape) 'ellipse))
+         (intersection0 (funcall (if (eq shape0 'rectangle) 'graph--rectangle-perimeter 'graph--ellipse-perimeter) dim0x dim0y
                  alpha0))
 
-         (dim1y (or (plist-get (gethash vx1 (vtable grph)) :size) graph-default-vertex-size))
-         (dim1x (* dim1y (or (plist-get (gethash vx1 (vtable grph)) :aspect) graph-default-vertex-aspect)))
-         (shape1 (or (plist-get (gethash vx1 (vtable grph)) :shape) 'ellipse))
-         (intersection1 (funcall (if (eq shape1 'rectangle) 'rectangle-perimeter 'ellipse-perimeter) dim1x dim1y
+         (dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :size) graph-default-vertex-size))
+         (dim1x (* dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
+         (shape1 (or (plist-get (gethash vx1 (graph--vtable grph)) :shape) 'ellipse))
+         (intersection1 (funcall (if (eq shape1 'rectangle) 'graph--rectangle-perimeter 'graph--ellipse-perimeter) dim1x dim1y
                  alpha1))
 
      (curve (list
@@ -284,14 +284,14 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
              (if style (list :style style) nil))))
     svg))
 
-(defun serialize-hashtable (table &optional pretty)
+(defun graph--serialize-hashtable (table &optional pretty)
   "Return a string representation of TABLE."
   (if pretty
       (with-output-to-string
-        (pp (table-to-list table)))
-    (format "%S" (table-to-list table))))
+        (pp (graph--table-to-list table)))
+    (format "%S" (graph--table-to-list table))))
 
-(defun table-to-list (table)
+(defun graph--table-to-list (table)
   "Return a list where each member is a cons of all TABLE's keys and values"
   (let ((ll nil))
     (maphash (lambda (key value)
@@ -307,17 +307,17 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
      (lambda (_ value)
        (setq x (+ x (car (plist-get value :coords))))
        (setq y (+ y (cdr (plist-get value :coords)))))
-     (vtable grph))
+     (graph--vtable grph))
     (cons
-     (setq x (/ x (hash-table-count (vtable grph))))
-     (setq y (/ y (hash-table-count (vtable grph)))))))
+     (setq x (/ x (hash-table-count (graph--vtable grph))))
+     (setq y (/ y (hash-table-count (graph--vtable grph)))))))
 
 (defun graph-redraw ()
   "Redraw the scene in the active window"
   (interactive)
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
-  (draw-scene (selected-window)))
+  (graph--draw-scene (selected-window)))
 
 (defconst xml-comment-start "<!--")
 (defconst xml-comment-end "-->")
@@ -328,7 +328,7 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
 (defvar the-version nil
   "The version of this package")
 
-(defun extract-style (pl)
+(defun graph--extract-style (pl)
   "Return the font- parameters in P as a CSS style string"
   (css-properties-inline
    (iterate-plist
@@ -354,7 +354,7 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
                           (nth 2 cc) 2))
     graph-grid-color))
 
-(defun draw-scene (window)
+(defun graph--draw-scene (window)
   "Redraw the scene in WINDOW."
   (when (and (windowp window)
              (buffer-local-boundp 'the-graph (window-buffer window))
@@ -364,8 +364,6 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
         (unless (graph-consistent-p grph)
           (message "Graph is inconsistent.  Entering debug.")
           (debug)))
-      (setq-local edge-count 0)
-      (setq-local vertex-count 0)
       (with-current-buffer (window-buffer window)
         (let ((inhibit-read-only t)
               (saved-point (point)))
@@ -383,12 +381,12 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
             (when graph-debug
               (svg--append
                svg
-               (let ((group (svg-create-group svg `(10 . 30)
+               (let ((group (graph--svg-create-group svg `(10 . 30)
                                               "graph-debug-info"
                                               :font-size "xx-small"
                                               :class "graph-debug")))
-                 (svg-text group  (serialize-hashtable (vtable grph)) :x "0" :y "0")
-                 (svg-text group  (serialize-hashtable (etable grph)) :x "0" :y "30")
+                 (svg-text group  (graph--serialize-hashtable (graph--vtable grph)) :x "0" :y "0")
+                 (svg-text group  (graph--serialize-hashtable (graph--etable grph)) :x "0" :y "30")
                  group)))
 
             ;; Set some defs.
@@ -594,43 +592,46 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
                              (aspect (plist-get value :aspect))
                              (color (plist-get value :color))
                              (shape (plist-get value :shape))
-                             (style (extract-style value)))
+                             (style (graph--extract-style value)))
 
-                         (render-vertex svg
-                                        coords
-                                        (or size graph-default-vertex-size)
-                                        (or aspect graph-default-vertex-aspect)
-                                        (or label (symbol-name key))
-                                        (or shape 'ellipse)
-                                        color
-                                        style)))
-                     (vtable grph))
+                         (graph--render-vertex
+                          svg
+                          key
+                          coords
+                          (or size graph-default-vertex-size)
+                          (or aspect graph-default-vertex-aspect)
+                          (or label (symbol-name key))
+                          (or shape 'ellipse)
+                          color
+                          style)))
+                     (graph--vtable grph))
 
             ;; Render the edges
             (maphash (lambda (key value)
                        (let ((label (plist-get value :label))
-                             (style (extract-style value)))
-                         (render-edge svg
-                                      grph
-                                      (or label (symbol-name key))
-                                      (plist-get value :vertices)
-                                      (plist-get value :handle)
-                                      (plist-get value :color)
-                                      (plist-get value :cadence)
-                                      (plist-get value :terminals)
-                                      style)))
-                     (etable grph))
+                             (style (graph--extract-style value)))
+                         (graph--render-edge svg
+                                             grph
+                                             key
+                                             (or label (symbol-name key))
+                                             (plist-get value :vertices)
+                                             (plist-get value :handle)
+                                             (plist-get value :color)
+                                             (plist-get value :cadence)
+                                             (plist-get value :terminals)
+                                             style)))
+                     (graph--etable grph))
 
-            (dom-print (stringify-svg svg) t t))
+            (dom-print (graph--stringify-svg svg) t t))
 
           (insert (concat "\n" xml-comment-start " " magic-string))
           (insert "(")
           (insert (format "(version . \"%s\")\n" the-version))
           (insert (format "(defaults . %S)\n" the-defaults))
           (insert "(vertices . ")
-          (insert (serialize-hashtable (vtable grph) t))
+          (insert (graph--serialize-hashtable (graph--vtable grph) t))
           (insert ")\n(edges . ")
-          (insert (serialize-hashtable (etable grph) t))
+          (insert (graph--serialize-hashtable (graph--etable grph) t))
           (insert "))")
           (insert (concat " " xml-comment-end "\n"))
           ;; Restore point to (approxiamately) its previous position
@@ -639,33 +640,33 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
           (goto-char saved-point))
         (image-toggle-display-image)))))
 
-(defun sqr (x)
+(defun graph--sqr (x)
   "Return the square of X"
   (* x x))
 
-(defun cartesian-distance (c0 c1)
+(defun graph--cartesian-distance (c0 c1)
   "Return the distance between two points C0 and C1"
   (sqrt (+
-         (sqr (- (car c0) (car c1)))
-         (sqr (- (cdr c0) (cdr c1))))))
+         (graph--sqr (- (car c0) (car c1)))
+         (graph--sqr (- (cdr c0) (cdr c1))))))
 
-(defun enclosed-by-circle (centre radius coord)
+(defun graph--enclosed-by-circle (centre radius coord)
   "Return t if the circle encloses coord"
-  (< (cartesian-distance coord centre)
+  (< (graph--cartesian-distance coord centre)
      radius))
 
-(defun find-first-hit (grph posn)
+(defun graph--find-first-hit (grph posn)
   "Find the object at POSN"
   (let ((hit nil))
     (maphash
      (lambda (key value)
        (let ((centre (plist-get value :coords)))
-         (when (enclosed-by-circle centre graph-default-vertex-size posn)
+         (when (graph--enclosed-by-circle centre graph-default-vertex-size posn)
            (setq hit key))))
-     (vtable grph))
+     (graph--vtable grph))
     hit))
 
-(defun find-selected-vertices (grph selection)
+(defun graph--find-selected-vertices (grph selection)
   "Return a list containing all vertices in GRAPH enclosed by SELECTION"
   (when selection
     (let ((vv nil))
@@ -678,19 +679,19 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
                               (< (cdr centre) (+ (plist-get selection :y)
                                                  (plist-get selection :height))))
                      (setq vv (cons key vv)))))
-               (vtable grph))
+               (graph--vtable grph))
       vv)))
 
 
-(defun find-selected-edges (grph selection)
+(defun graph--find-selected-edges (grph selection)
   "Find all edges enclosed by the selection"
-  (let ((vertices (find-selected-vertices grph selection))
+  (let ((vertices (graph--find-selected-vertices grph selection))
         (complete-edges nil)
         (edges nil))
     ;; Create a alist EDGES which keyed by the id of the edge and
     ;; whose value is the number of times it appears
     (mapc (lambda (v)
-            (let ((ee (plist-get (gethash v (vtable grph)) :edges)))
+            (let ((ee (plist-get (gethash v (graph--vtable grph)) :edges)))
               (mapc (lambda (e)
                       (let ((x (assq e edges)))
                         (setq edges
@@ -711,12 +712,12 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
           edges)
     complete-edges))
 
-(defun snap-to-grid (mouse-pos)
+(defun graph--snap-to-grid (mouse-pos)
   "Like snap-to-grid-scalar but takes and returns a cons."
-  (cons (snap-to-grid-scalar (car mouse-pos))
-    (snap-to-grid-scalar (cdr mouse-pos))))
+  (cons (graph--snap-to-grid-scalar (car mouse-pos))
+    (graph--snap-to-grid-scalar (cdr mouse-pos))))
 
-(defun snap-to-grid-scalar (mouse-pos)
+(defun graph--snap-to-grid-scalar (mouse-pos)
   "Do the snap-to-grid thing when appropriate.
 
 If 'graph-snap-to-grid' is nil, then return MOUSE-POS. Otherwise
@@ -737,60 +738,60 @@ rounded number to that value.  Otherwise return MOUSE-POS"
 (defun graph-vertex-align-horizontally (vertices)
   "Align vertices horizontally"
   (interactive (list (if the-selection
-                         (find-selected-vertices the-graph the-selection)
+                         (graph--find-selected-vertices the-graph the-selection)
                        (read-from-minibuffer "Enter a list of vertices: "
                                              "(" nil t))))
   (let* ((sum
           (seq-reduce (lambda (acc x)
                         (+ acc (cdr
                                 (plist-get
-                                 (gethash x (vtable the-graph))
+                                 (gethash x (graph--vtable the-graph))
                                  :coords))))
                       vertices 0))
          (mean (/ sum (length vertices))))
 
     (mapc
      (lambda (x)
-       (let* ((vv (gethash x (vtable the-graph)))
+       (let* ((vv (gethash x (graph--vtable the-graph)))
               (pos (plist-get vv :coords)))
          (puthash x
                   (plist-put vv :coords (cons (car pos)
-                                              (snap-to-grid-scalar mean)))
-                  (vtable the-graph))))
+                                              (graph--snap-to-grid-scalar mean)))
+                  (graph--vtable the-graph))))
      vertices)
     (setq the-selection nil)
-    (draw-scene (selected-window))))
+    (graph--draw-scene (selected-window))))
 
 
 (defun graph-vertex-align-vertically (vertices)
   "Align vertices vertically"
   (interactive (list (if the-selection
-                         (find-selected-vertices the-graph the-selection)
+                         (graph--find-selected-vertices the-graph the-selection)
                        (read-from-minibuffer "Enter a list of vertices: "
                                              "(" nil t))))
   (let* ((sum
           (seq-reduce (lambda (acc x)
                         (+ acc (car
                                 (plist-get
-                                 (gethash x (vtable the-graph))
+                                 (gethash x (graph--vtable the-graph))
                                  :coords))))
                       vertices 0))
          (mean (/ sum (length vertices))))
 
     (mapc
      (lambda (x)
-       (let* ((vv (gethash x (vtable the-graph)))
+       (let* ((vv (gethash x (graph--vtable the-graph)))
               (pos (plist-get vv :coords)))
          (puthash x
                   (plist-put vv :coords (cons
-                                         (snap-to-grid-scalar mean)
+                                         (graph--snap-to-grid-scalar mean)
                                          (cdr pos)))
-                  (vtable the-graph))))
+                  (graph--vtable the-graph))))
      vertices)
     (setq the-selection nil)
-    (draw-scene (selected-window))))
+    (graph--draw-scene (selected-window))))
 
-(defun posn-x-y-scaled (sp)
+(defun graph--posn-x-y-scaled (sp)
   "Call posn-x-y on SP and scale the result."
   (let ((scale (if (and image-transform-resize
             (not (eq image-transform-resize t)))
@@ -805,9 +806,9 @@ rounded number to that value.  Otherwise return MOUSE-POS"
   (let* ((sp (event-start evt))
          (repeat t)
          (selection nil)
-         (start-posn (posn-x-y-scaled sp))
+         (start-posn (graph--posn-x-y-scaled sp))
          (start-time (posn-timestamp sp))
-         (hit (find-first-hit the-graph start-posn)))
+         (hit (graph--find-first-hit the-graph start-posn)))
 
     (track-mouse
       (while repeat
@@ -820,7 +821,7 @@ rounded number to that value.  Otherwise return MOUSE-POS"
               ;; Cancel any selection if there is one
               (setq selection nil)
               (setq the-selection nil)
-              (draw-scene (posn-window (event-start evt))))
+              (graph--draw-scene (posn-window (event-start evt))))
 
            ((and (memq 'double mods)
                  (eq etype 'mouse-1))
@@ -834,18 +835,18 @@ rounded number to that value.  Otherwise return MOUSE-POS"
            (t
             ;; Set the selection on button down
             (when (memq (car mods) `(down))
-              (setq selection (find-selected-vertices the-graph the-selection))
+              (setq selection (graph--find-selected-vertices the-graph the-selection))
               (setq the-selection nil))
 
             (let* ((psn-list (event-start evt))
                    (now (posn-timestamp psn-list))
-                   (current-posn (posn-x-y-scaled psn-list)))
+                   (current-posn (graph--posn-x-y-scaled psn-list)))
               (if hit
                   (if (memq hit selection)
                       ;; Drag all selected vertices
                       (when (> (- now start-time) 100)
                         (mapc (lambda (v)
-                                (let* ((vprops (gethash v (vtable the-graph)))
+                                (let* ((vprops (gethash v (graph--vtable the-graph)))
                                        (posn (plist-get vprops :coords)))
                                   (puthash v
                                            (plist-put vprops
@@ -857,16 +858,16 @@ rounded number to that value.  Otherwise return MOUSE-POS"
                                                        (+ (cdr posn)
                                                           (- (cdr current-posn)
                                                              (cdr start-posn)))))
-                                           (vtable the-graph))))
+                                           (graph--vtable the-graph))))
                               selection)
                         (setq start-posn current-posn))
                     ;; Drag the single selected vertex
-                    (let ((vertex-properties (gethash hit (vtable the-graph))))
+                    (let ((vertex-properties (gethash hit (graph--vtable the-graph))))
                       (when (and (> (- now start-time) 100) hit)
                         (puthash hit
                                  (plist-put vertex-properties :coords
-                                            (snap-to-grid current-posn))
-                                 (vtable the-graph)))))
+                                            (graph--snap-to-grid current-posn))
+                                 (graph--vtable the-graph)))))
                 (setq-local the-selection
                             `(:x ,(if (> (car start-posn) (car current-posn))
                                       (car current-posn) (car start-posn))
@@ -874,104 +875,104 @@ rounded number to that value.  Otherwise return MOUSE-POS"
                                          (cdr current-posn) (cdr start-posn))
                                  :width  ,(abs (- (car current-posn) (car start-posn)))
                                  :height ,(abs (- (cdr current-posn) (cdr start-posn))))))
-              (draw-scene (posn-window psn-list)))
+              (graph--draw-scene (posn-window psn-list)))
             (setq evt (read-event)))))))))
 
-(defun vertex-list (grph)
+(defun graph--vertex-list (grph)
   "Return a list of vertex ids"
   (let ((l nil))
     (maphash (lambda (key _) (setq l (cons (symbol-name key) l)))
-             (vtable grph))
+             (graph--vtable grph))
     l))
 
-(defun edge-list (grph)
+(defun graph--edge-list (grph)
   "Return a list of edge ids"
   (let ((l nil))
     (maphash (lambda (key _) (setq l (cons (symbol-name key) l)))
-             (etable grph))
+             (graph--etable grph))
     l))
 
 (defun graph--add-edge (grph v0 v1 id)
   "Add an edge between V0 and V1 with the id ID"
   ;; First update the edge references of the endpoints
-  (let* ((vertex0 (gethash v0 (vtable grph)))
+  (let* ((vertex0 (gethash v0 (graph--vtable grph)))
          (edgelist0 (plist-get vertex0 :edges))
          (new-el0 (cons id edgelist0)))
-    (puthash v0 (plist-put vertex0 :edges new-el0) (vtable grph)))
+    (puthash v0 (plist-put vertex0 :edges new-el0) (graph--vtable grph)))
 
-  (let* ((vertex1 (gethash v1 (vtable grph)))
+  (let* ((vertex1 (gethash v1 (graph--vtable grph)))
          (edgelist1 (plist-get vertex1 :edges))
          (new-el1 (cons id edgelist1)))
-    (puthash v1 (plist-put vertex1 :edges new-el1) (vtable grph)))
+    (puthash v1 (plist-put vertex1 :edges new-el1) (graph--vtable grph)))
 
   ;; Now add the edge itself
   (let* ((pl (list :vertices (cons v0 v1)))
      (pl (if graph-directed (plist-put pl :directed t) pl)))
-    (puthash id pl (etable grph)))
+    (puthash id pl (graph--etable grph)))
 
-  (bend-edges grph v0 v1))
+  (graph--bend-edges grph v0 v1))
 
-(defun bend-edges (grph v0 v1)
+(defun graph--bend-edges (grph v0 v1)
   "Bend all the edges between the vertices V0 and V1 so that parallel ones
 aren't just superimposed on top of each other"
-  (let* ((vertex0 (gethash v0 (vtable grph)))
+  (let* ((vertex0 (gethash v0 (graph--vtable grph)))
          (edgelist0 (plist-get vertex0 :edges))
-         (vertex1 (gethash v1 (vtable grph)))
+         (vertex1 (gethash v1 (graph--vtable grph)))
          (edgelist1 (plist-get vertex1 :edges))
          (parallel-edges
           (seq-intersection edgelist0 edgelist1))
          (bow (* 0.5 (1- (length parallel-edges)))))
     (mapc
      (lambda (elt)
-       (let* ((edge (gethash elt (etable grph)))
+       (let* ((edge (gethash elt (graph--etable grph)))
           (vstart (car (plist-get edge :vertices)))
           (sign (if (eq v1 vstart) +1 -1)))
          (puthash elt
                   (plist-put edge :handle (cons 0.5 (* sign bow 0.1)))
-                  (etable grph)))
+                  (graph--etable grph)))
        (setq bow (1- bow)))
      parallel-edges)))
 
-(defun remove-edge-from-vertex (grph edge-id v)
+(defun graph--remove-edge-from-vertex (grph edge-id v)
   "Update vertex V in GRPH such that EDGE-ID is no longer an edge of it."
-  (let* ((vertex (gethash v (vtable grph)))
+  (let* ((vertex (gethash v (graph--vtable grph)))
          (edgelist (plist-get vertex :edges))
          (new-el (delq edge-id edgelist)))
-    (puthash v (plist-put vertex :edges new-el) (vtable grph))))
+    (puthash v (plist-put vertex :edges new-el) (graph--vtable grph))))
 
 
 (defun graph--edge-delete (grph id)
   "Delete the edge with the ID id"
-  (let* ((edge (gethash id (etable grph)))
+  (let* ((edge (gethash id (graph--etable grph)))
          (endpoints (plist-get edge :vertices)))
 
     ;; Update the vertex entry of both ends
-    (remove-edge-from-vertex grph id (car endpoints))
-    (remove-edge-from-vertex grph id (cdr endpoints))
-    (remhash id (etable grph))))
+    (graph--remove-edge-from-vertex grph id (car endpoints))
+    (graph--remove-edge-from-vertex grph id (cdr endpoints))
+    (remhash id (graph--etable grph))))
 
 (defun graph-clear ()
   "Delete all edges and vertices"
   (interactive)
   (mapc (lambda (e)
-          (remhash (intern e) (etable the-graph)))
-        (edge-list the-graph))
+          (remhash (intern e) (graph--etable the-graph)))
+        (graph--edge-list the-graph))
   (mapc (lambda (v)
-          (remhash (intern v) (vtable the-graph)))
-        (vertex-list the-graph))
+          (remhash (intern v) (graph--vtable the-graph)))
+        (graph--vertex-list the-graph))
   (graph-redraw))
 
 (defun graph--add-vertex (grph id where)
   "Add a new vertex with ID"
-  (if (gethash id (vtable grph))
+  (if (gethash id (graph--vtable grph))
       nil
-    (puthash id `(:coords ,(or where (cons 60 75))) (vtable grph))))
+    (puthash id `(:coords ,(or where (cons 60 75))) (graph--vtable grph))))
 
-(defun xml-name-p (str)
+(defun graph--xml-name-p (str)
   "Return non nil if str is acceptable as a name in XML"
   (string-match-p (concat "^" xml-name-re "$") str))
 
-(defun graph-make-id (str)
+(defun graph--make-id (str)
   "Make a name, based upon STR which is acceptable as an id"
   (seq-reduce (lambda (acc e)
                 (concat acc
@@ -982,15 +983,15 @@ aren't just superimposed on top of each other"
                           (format "_%04x" e))))
               str ""))
 
-(defun graph-make-unique-id (str grph)
+(defun graph--make-unique-id (str grph)
   "Make an id based upon STR which does not already exist within GRAPH"
-  (let ((s (graph-make-id str)))
-    (if (or (gethash (intern s) (vtable grph))
-            (gethash (intern s) (etable grph)))
-        (graph-make-unique-id (concat str "x") grph)
+  (let ((s (graph--make-id str)))
+    (if (or (gethash (intern s) (graph--vtable grph))
+            (gethash (intern s) (graph--etable grph)))
+        (graph--make-unique-id (concat str "x") grph)
       s)))
 
-(defun graph-n-hspaced (n window)
+(defun graph--n-hspaced (n window)
   "Return the optimal number of vertices to place horizontally
 in WINDOW when finding room for N vertices"
   (let* ((width (window-body-width window t))
@@ -1004,7 +1005,7 @@ in WINDOW when finding room for N vertices"
 
     (if (< (- (fceiling bh) bh) (- (fceiling bv) bv))
         (truncate (fceiling bh))
-      (/ n (truncate (fceiling bv))))))
+      (truncate (fceiling (/ n bv))))))
 
 (defun graph-vertex-add (prefix name)
   "Add a new vertex to be called NAME.  When a prefix (n) is given then add n
@@ -1013,11 +1014,11 @@ new vertices."
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (unless (xml-name-p name)
+  (unless (graph--xml-name-p name)
     (user-error "%S is not a valid vertex name" name))
 
   (let* ((n (or prefix 1))
-     (xdim (graph-n-hspaced n (selected-window))))
+     (xdim (graph--n-hspaced n (selected-window))))
     (dotimes (i n)
       (let* ((v-name (if prefix (format "%s%d" name i) name))
              (id (intern v-name)))
@@ -1026,16 +1027,16 @@ new vertices."
                         (* 3  graph-default-vertex-size graph-default-vertex-aspect (mod i xdim)))
                      (+ graph-default-vertex-size (* 3 graph-default-vertex-size (/ i xdim)))))
           (user-error "A vertex called %s already exists" v-name))))
-    (draw-scene (selected-window))))
+    (graph--draw-scene (selected-window))))
 
 
 (defun graph--edge-elide (id grph)
   "Elide the edge with the ID id"
-  (let* ((et (etable grph))
+  (let* ((et (graph--etable grph))
          (edge (gethash id et))
          (ends (plist-get edge :vertices))
-         (e0 (gethash (car ends) (vtable grph)))
-         (e1 (gethash (cdr ends) (vtable grph)))
+         (e0 (gethash (car ends) (graph--vtable grph)))
+         (e1 (gethash (cdr ends) (graph--vtable grph)))
          (orphans (plist-get e1 :edges))
          (new-edges (remq id
                           (append
@@ -1046,12 +1047,12 @@ new vertices."
                               (plist-get
                                (gethash
                                 (car ends)
-                                (vtable grph))
+                                (graph--vtable grph))
                                :edges))))
 
     (graph--edge-delete grph id)
-    (remhash (cdr ends) (vtable grph))
-    (puthash (car ends) (plist-put e0 :edges new-edges) (vtable grph))
+    (remhash (cdr ends) (graph--vtable grph))
+    (puthash (car ends) (plist-put e0 :edges new-edges) (graph--vtable grph))
 
     (maphash (lambda (k v)
                (let ((vv (plist-get v :vertices)))
@@ -1076,16 +1077,16 @@ new vertices."
 
     ;; Bend all the edges touching the consolidated vertex
     (mapc (lambda (pr)
-            (bend-edges grph (car pr) (cdr pr)))
+            (graph--bend-edges grph (car pr) (cdr pr)))
              (mapcar (lambda (x)
                                 (plist-get
-                                 (gethash x (etable grph))
+                                 (gethash x (graph--etable grph))
                                  :vertices))
                               doubled-edges))))
 
 (defun graph-edge-elide (name)
   "Remove the edge called NAME and merge its terminating vertices into one"
-  (interactive (list (completing-read-edges
+  (interactive (list (graph--completing-read-edges
                       "Enter name of edge to remove: "
                       (selected-window))))
 
@@ -1093,14 +1094,14 @@ new vertices."
     (error "The buffer is not in Graph mode"))
 
   (graph--edge-elide (intern name) the-graph)
-  (draw-scene (selected-window)))
+  (graph--draw-scene (selected-window)))
 
 (defun graph-edge-delete (name)
   "Delete the edge called NAME"
   (interactive (list
                 (or (car
-                     (find-selected-edges the-graph the-selection))
-                    (intern (completing-read-edges
+                     (graph--find-selected-edges the-graph the-selection))
+                    (intern (graph--completing-read-edges
                              "Enter name of edge to delete: "
                              (selected-window))))))
 
@@ -1109,71 +1110,70 @@ new vertices."
 
   (when name
     (graph--edge-delete the-graph name)
-    (draw-scene (selected-window))))
+    (graph--draw-scene (selected-window))))
 
 
 (defun graph--vertex-edit (vid)
   "Edit the vertex VID"
 
-  (defun on-save (vertex-id new-vertex)
+  (defun graph--on-save (vertex-id new-vertex)
     "Update the graph with new vertex information"
 
-    (puthash vertex-id new-vertex (vtable the-graph))
-    (draw-scene (selected-window)))
+    (puthash vertex-id new-vertex (graph--vtable the-graph))
+    (graph--draw-scene (selected-window)))
 
-  (let* ((vertex (gethash vid (vtable the-graph))))
-    (do-vertex (cons vid vertex) 'on-save the-defaults)))
+  (let* ((vertex (gethash vid (graph--vtable the-graph))))
+    (do-vertex (cons vid vertex) 'graph--on-save the-defaults)))
 
 
 (defun graph--edge-edit (vid)
   "Edit the edge VID"
 
-  (defun on-save (edge-id new-edge)
+  (defun graph--on-save (edge-id new-edge)
     "Update the graph with new edge information"
 
-    (puthash edge-id new-edge (etable the-graph))
-    (draw-scene (selected-window)))
+    (puthash edge-id new-edge (graph--etable the-graph))
+    (graph--draw-scene (selected-window)))
 
-  (let* ((edge (gethash vid (etable the-graph))))
-    (do-edge (cons vid edge) 'on-save the-defaults)))
+  (let* ((edge (gethash vid (graph--etable the-graph))))
+    (do-edge (cons vid edge) 'graph--on-save the-defaults)))
 
 
-(defun completing-read-vertices (prompt window)
+(defun graph--completing-read-vertices (prompt window)
   "Complete on vertex names"
   (let ((gph (buffer-local-value 'the-graph (window-buffer window))))
 
     (defun my-affixation-function (comp-list)
       "Append the label to the vertex name"
       (mapcar (lambda (x)
-                (let ((lbl (plist-get (gethash (intern x) (vtable gph)) :label)))
+                (let ((lbl (plist-get (gethash (intern x) (graph--vtable gph)) :label)))
                   (list x "" (format " [%s]" lbl))))
               comp-list))
 
     (let* ((completion-extra-properties `(:affixation-function
                                           my-affixation-function)))
-      (completing-read-insist prompt
-                              (vertex-list the-graph)))))
+      (graph--completing-read-insist prompt
+                              (graph--vertex-list the-graph)))))
 
-
-(defun completing-read-edges (prompt window)
+(defun graph--completing-read-edges (prompt window)
   "Complete on edge names"
   (let ((gph (buffer-local-value 'the-graph (window-buffer window))))
 
-    (defun label-affixation-function (comp-list)
+    (defun graph--label-affixation-function (comp-list)
       "Append the label to the edge name"
       (mapcar (lambda (x)
-                (let ((lbl (plist-get (gethash (intern x) (etable gph)) :label)))
+                (let ((lbl (plist-get (gethash (intern x) (graph--etable gph)) :label)))
                   (list x "" (format " [%s]" lbl))))
               comp-list))
 
     (let* ((completion-extra-properties `(:affixation-function
-                                          label-affixation-function)))
-      (completing-read-insist prompt
-                              (edge-list the-graph)))))
+                                          graph--label-affixation-function)))
+      (graph--completing-read-insist prompt
+                              (graph--edge-list the-graph)))))
 
 (defun graph-vertex-edit (name)
   "Edit an existing vertex"
-  (interactive (list (completing-read-vertices
+  (interactive (list (graph--completing-read-vertices
                       "Enter name of vertex to modify: "
                       (selected-window))))
 
@@ -1184,7 +1184,7 @@ new vertices."
 
 (defun graph-edge-edit (name)
   "Edit an existing edge"
-  (interactive (list (completing-read-edges
+  (interactive (list (graph--completing-read-edges
                       "Enter name of edge to edit: "
                       (selected-window))))
 
@@ -1196,14 +1196,14 @@ new vertices."
 
 (defun graph-vertex-delete (name)
   "Delete the vertex called NAME."
-  (interactive (list (completing-read-vertices
+  (interactive (list (graph--completing-read-vertices
                       "Enter name of vertex to delete: "
                       (selected-window))))
 
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (let* ((vertex (gethash (intern name) (vtable the-graph)))
+  (let* ((vertex (gethash (intern name) (graph--vtable the-graph)))
          (edges (plist-get vertex :edges)))
 
     ;; Delete all the edges which connect to this vertex
@@ -1211,10 +1211,10 @@ new vertices."
             (graph--edge-delete the-graph e))
           edges)
 
-    (remhash (intern name) (vtable the-graph)))
-  (draw-scene (selected-window)))
+    (remhash (intern name) (graph--vtable the-graph)))
+  (graph--draw-scene (selected-window)))
 
-(defun completing-read-insist (prompt collection &optional criteria)
+(defun graph--completing-read-insist (prompt collection &optional criteria)
   "Read a string in the minibuffer, with completion and insist on a response.
 
   Behaves very much like `completing-read' but will not give up until
@@ -1258,9 +1258,9 @@ with a prefix argument."
                  (puthash key
                           (plist-put value :coords
                                      (3d-to-cons ww))
-                          (vtable the-graph))))
-             (vtable the-graph))
-    (draw-scene window)))
+                          (graph--vtable the-graph))))
+             (graph--vtable the-graph))
+    (graph--draw-scene window)))
 
 (defun graph-scale (factor)
   (interactive "nEnter scale factor: ")
@@ -1283,30 +1283,30 @@ with a prefix argument."
                  (puthash key
                           (plist-put value :coords
                                      (3d-to-cons ww))
-                          (vtable the-graph))))
-             (vtable the-graph))
-    (draw-scene window)))
+                          (graph--vtable the-graph))))
+             (graph--vtable the-graph))
+    (graph--draw-scene window)))
 
 (defun graph-edge-add (vn0 vn1 name)
   "Add a new edge between VN0 and VN1 called NAME."
-  (interactive (list (completing-read-vertices "Enter name of vertex 0: "
+  (interactive (list (graph--completing-read-vertices "Enter name of vertex 0: "
                                                (selected-window))
-                     (completing-read-vertices "Enter name of vertex 1: "
+                     (graph--completing-read-vertices "Enter name of vertex 1: "
                                                (selected-window))
                      (if graph-auto-edge-name
                          ""
                        (let ((ename ""))
-                         (while (not (xml-name-p ename))
+                         (while (not (graph--xml-name-p ename))
                            (setq ename (read-string "Enter name of new edge: ")))
                          ename))))
 
   (when (string-equal "" name)
-    (setq name (graph-make-unique-id (format "e-%s-%s" vn0 vn1) the-graph)))
+    (setq name (graph--make-unique-id (format "e-%s-%s" vn0 vn1) the-graph)))
 
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (when (gethash (intern name) (etable the-graph))
+  (when (gethash (intern name) (graph--etable the-graph))
     (user-error "An edge called %s already exists" name))
 
   (let ((id (intern name))
@@ -1315,8 +1315,8 @@ with a prefix argument."
 
     (graph--add-edge the-graph vx0 vx1 id)
     (when graph-auto-edge-name
-      (edge-set-property the-graph id :label ""))
-    (draw-scene (selected-window))))
+      (graph--edge-set-property the-graph id :label ""))
+    (graph--draw-scene (selected-window))))
 
 
 (defun graph-insert-complete (n)
@@ -1325,13 +1325,13 @@ with a prefix argument."
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (let ((xdim (graph-n-hspaced n (selected-window)))
+  (let ((xdim (graph--n-hspaced n (selected-window)))
         (vertex-vector (make-vector 0 nil)))
 
     (dotimes (i n)
       (setq vertex-vector (vconcat vertex-vector
                                    (list
-                                    (graph-make-unique-id
+                                    (graph--make-unique-id
                                      (format "v%d" i)
                                      the-graph))))
 
@@ -1346,10 +1346,10 @@ with a prefix argument."
         (graph--add-edge the-graph
                          (intern (aref vertex-vector i))
                          (intern (aref vertex-vector j))
-                         (intern (graph-make-unique-id
+                         (intern (graph--make-unique-id
                                   (format "e%d-%d" i j) the-graph))))))
 
-  (draw-scene (selected-window)))
+  (graph--draw-scene (selected-window)))
 
 (defun graph-insert-k-3-3 ()
   "Create and insert the k_3_3 graph"
@@ -1357,13 +1357,13 @@ with a prefix argument."
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (let ((xdim (graph-n-hspaced 6 (selected-window)))
+  (let ((xdim (graph--n-hspaced 6 (selected-window)))
         (vertex-vector (make-vector 0 nil)))
 
     (dotimes (i 6)
       (setq vertex-vector (vconcat vertex-vector
                                    (list
-                                    (graph-make-unique-id
+                                    (graph--make-unique-id
                                      (format "v%d" i)
                                      the-graph))))
 
@@ -1380,20 +1380,20 @@ with a prefix argument."
         (graph--add-edge the-graph
                          (intern (aref vertex-vector (* i 2)))
                          (intern (aref vertex-vector (1+ (* j 2))))
-                         (intern (graph-make-unique-id
+                         (intern (graph--make-unique-id
                                   (format "e%d-%d" (* i 2) (1+ (* j 2)))
                                   the-graph)))))
 
     ;; Colour the two subsets
     (dotimes (i 6)
       (let* ((v (intern (aref vertex-vector i)))
-             (vv (gethash v (vtable the-graph))))
+             (vv (gethash v (graph--vtable the-graph))))
 
         (puthash v
                  (plist-put vv :color (if (zerop (mod i 2))  "blue" "red"))
-                 (vtable the-graph))))
+                 (graph--vtable the-graph))))
 
-    (draw-scene (selected-window))))
+    (graph--draw-scene (selected-window))))
 
 (defun graph-insert-petersen ()
   "Create the Petersen graph"
@@ -1401,12 +1401,12 @@ with a prefix argument."
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (let ((xdim (graph-n-hspaced 10 (selected-window)))
+  (let ((xdim (graph--n-hspaced 10 (selected-window)))
         (vertex-vector (make-vector 0 nil)))
     (dotimes (i 10)
       (setq vertex-vector (vconcat vertex-vector
                                    (list
-                                    (graph-make-unique-id
+                                    (graph--make-unique-id
                                      (format "c%d" i)
                                      the-graph))))
 
@@ -1424,7 +1424,7 @@ with a prefix argument."
                        (intern (aref vertex-vector (mod i 5)))
                        (intern (aref vertex-vector (mod (1+ i) 5)))
                        (intern
-                        (graph-make-unique-id
+                        (graph--make-unique-id
                          (format "e%d" i) the-graph))))
 
     (dotimes (i 5)
@@ -1433,7 +1433,7 @@ with a prefix argument."
                          (intern (aref vertex-vector x))
                          (intern (aref vertex-vector (mod (+ 2 x) 5) ))
                          (intern
-                          (graph-make-unique-id
+                          (graph--make-unique-id
                            (format "e%d" x) the-graph)))))
 
     (dotimes (i 5)
@@ -1442,7 +1442,7 @@ with a prefix argument."
                          (intern (aref vertex-vector x))
                          (intern (aref vertex-vector (+ 5(mod (+ 2 x) 5) )))
                          (intern
-                          (graph-make-unique-id
+                          (graph--make-unique-id
                            (format "e%d" (+ 10 x)) the-graph)))))
 
 
@@ -1458,7 +1458,7 @@ with a prefix argument."
                (x (+ (car centroid) (* r (cos rads))))
                (y (+ (cdr centroid) (* r (sin rads)))))
 
-          (vertex-relocate the-graph v x y)))
+          (graph--vertex-relocate the-graph v x y)))
 
       (dotimes (j 5)
         (let* ((i (+ 5 (mod (+ j 2) 5 )))
@@ -1467,27 +1467,27 @@ with a prefix argument."
                (x (+ (car centroid) (* 0.5 r (cos rads))))
                (y (+ (cdr centroid) (* 0.5 r (sin rads)))))
 
-          (vertex-relocate the-graph v x y)))))
+          (graph--vertex-relocate the-graph v x y)))))
 
-  (draw-scene (selected-window)))
+  (graph--draw-scene (selected-window)))
 
-(defun vertex-relocate (graph v x y)
+(defun graph--vertex-relocate (graph v x y)
   "Move vertex V  in GRAPH to position X, Y"
-  (vertex-set-property graph v :coords (cons x y)))
+  (graph--vertex-set-property graph v :coords (cons x y)))
 
-(defun vertex-set-property (graph v prop value)
+(defun graph--vertex-set-property (graph v prop value)
   "Set the property PROP of vertex V in GRAPH to VALUE"
-  (let* ((vv (gethash v (vtable graph))))
+  (let* ((vv (gethash v (graph--vtable graph))))
     (puthash v
              (plist-put vv prop value)
-             (vtable graph))))
+             (graph--vtable graph))))
 
-(defun edge-set-property (graph e prop value)
+(defun graph--edge-set-property (graph e prop value)
   "Set the property PROP of edge E in GRAPH to VALUE"
-  (let* ((ee (gethash e (etable graph))))
+  (let* ((ee (gethash e (graph--etable graph))))
     (puthash e
              (plist-put ee  prop value)
-             (etable graph))))
+             (graph--etable graph))))
 
 (defun graph-insert-circuit (n)
   "Create a circuit graph (C_n) with N vertices"
@@ -1495,12 +1495,12 @@ with a prefix argument."
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (let ((xdim (graph-n-hspaced n (selected-window)))
+  (let ((xdim (graph--n-hspaced n (selected-window)))
         (vertex-vector (make-vector 0 nil)))
     (dotimes (i n)
       (setq vertex-vector (vconcat vertex-vector
                                    (list
-                                    (graph-make-unique-id
+                                    (graph--make-unique-id
                                      (format "c%d" i)
                                      the-graph))))
 
@@ -1516,19 +1516,19 @@ with a prefix argument."
         (graph--add-edge the-graph
                          (intern (aref vertex-vector i))
                          (intern (aref vertex-vector j))
-                         (intern (graph-make-unique-id
+                         (intern (graph--make-unique-id
                                   (format "e%d" i) the-graph))))))
 
-  (draw-scene (selected-window)))
+  (graph--draw-scene (selected-window)))
 
 
 
-(defun strip-magic (str)
+(defun graph--strip-magic (str)
   "Strip the leading magic string from a spec line"
   (replace-regexp-in-string (concat "^ *" magic-string) ""
                             str))
 
-(defun find-xml-comments ()
+(defun graph--find-xml-comments ()
   "Find all potential XML comments in the current buffer
 
 The return value is a list"
@@ -1543,7 +1543,7 @@ The return value is a list"
         (setq prev (point)))
       l)))
 
-(defun get-graph-spec (buffer)
+(defun graph--get-graph-spec (buffer)
   "If buffer appears to be a valid graph file with an embedded graph string,
 then return that string.  Otherwise return nil."
   (with-current-buffer buffer
@@ -1554,16 +1554,16 @@ then return that string.  Otherwise return nil."
                 (lambda (acc elt)
                   (let* ((str (buffer-substring-no-properties (car elt)
                                                               (cdr elt)))
-                         (bare-str (strip-xml-comment-delimiters str)))
+                         (bare-str (graph--strip-xml-comment-delimiters str)))
                     (if (string-match (concat "^ *" magic-string) bare-str)
-                        (cons (strip-magic bare-str) acc)
+                        (cons (graph--strip-magic bare-str) acc)
                       acc)))
-                (find-xml-comments) nil)))
+                (graph--find-xml-comments) nil)))
        (if (eq (length ll) 1)
            (car ll)
          nil)))))
 
-(defun strip-xml-comment-delimiters (str)
+(defun graph--strip-xml-comment-delimiters (str)
   "Strip the leading <!-- and trailing --> from a string"
   (replace-regexp-in-string
    (concat xml-comment-end "$") ""
@@ -1571,15 +1571,15 @@ then return that string.  Otherwise return nil."
     (concat "^" xml-comment-start) ""
     str)))
 
-(defun vtable (g)
+(defun graph--vtable (g)
   "Return the vertex table"
   (car g))
 
-(defun etable (g)
+(defun graph--etable (g)
   "Return the edge table"
   (cdr g))
 
-(defun import-table (l table)
+(defun graph--import-table (l table)
   "Import the elements of L into the hash-table TABLE.
 
 Each element of L should be a cons of the form (KEY . VALUE)"
@@ -1607,29 +1607,29 @@ Each element of L should be a cons of the form (KEY . VALUE)"
   (interactive "nScale: ")
   (setq image-transform-resize scale)
   (image-toggle-display-image)
-  (draw-scene (selected-window)))
+  (graph--draw-scene (selected-window)))
 
-(defun import-graph (&rest _)
+(defun graph--import-graph (&rest _)
   "Attempt to read from the current buffer a graph specification and set the
  current graph and defaults from it.  Returns non-nil if successful."
   (setq-local the-graph (graph-create))
-  (let ((spec-str (get-graph-spec (current-buffer))))
+  (let ((spec-str (graph--get-graph-spec (current-buffer))))
     (when spec-str
       ;; If there is a saved graph in the buffer, populate our empty graph
       ;; from the saved one
       (let ((spec (car (read-from-string spec-str))))
         (setq-local the-defaults (alist-get 'defaults spec))
-        (import-table (alist-get 'vertices spec) (vtable the-graph))
-        (import-table (alist-get 'edges spec) (etable the-graph))
+        (graph--import-table (alist-get 'vertices spec) (graph--vtable the-graph))
+        (graph--import-table (alist-get 'edges spec) (graph--etable the-graph))
         spec))))
 
 (defun graph-not-empty (grph)
   "Return non-nil if there is at least one vertex in GRPH"
-  (< 0 (hash-table-count (vtable grph))))
+  (< 0 (hash-table-count (graph--vtable grph))))
 
 (defun graph-has-edges (grph)
   "Return non-nil if there is at least one edge in GRPH"
-  (< 0 (hash-table-count (etable grph))))
+  (< 0 (hash-table-count (graph--etable grph))))
 
 ;;;###autoload
 (define-derived-mode graph-mode image-mode "Graph"
@@ -1647,7 +1647,7 @@ Key bindings:
     (setq-local the-defaults nil)
     (setq-local the-selection nil)
 
-    (unless (import-graph)
+    (unless (graph--import-graph)
       (unless (zerop (buffer-size))
         ;; If the buffer is not empty, then rather than
         ;; operate on this buffer, create a new one and work there.
@@ -1663,7 +1663,7 @@ Key bindings:
     (setq x-pointer-shape 2)
     (set-mouse-color (frame-parameter nil 'mouse-color))
 
-    (advice-add 'undo :after #'import-graph)
+    (advice-add 'undo :after #'graph--import-graph)
     (advice-add 'keyboard-quit :before (lambda ()
                                          (when (derived-mode-p 'graph-mode)
                                            (setq the-selection nil)
@@ -1765,7 +1765,8 @@ Key bindings:
 
     (setq-local image-type 'svg)
     (setq-local window-size-change-functions
-                (cons 'draw-scene window-size-change-functions))))
+                (cons 'draw-scene window-size-change-functions))
+    (graph-redraw)))
 
 
 
@@ -1775,7 +1776,7 @@ Key bindings:
        (hash-table-p (car g))
        (hash-table-p (cdr g))))
 
-(defun ninstances (e l)
+(defun graph--ninstances (e l)
   "Return the number of times that E appears in the list L"
   (seq-reduce (lambda (acc elt) (if (eq elt e) (1+ acc) acc)) l 0))
 
@@ -1790,14 +1791,14 @@ Key bindings:
                         (let ((edges (plist-get value :edges)))
                           (mapcar
                            (lambda (elt)
-                             (let ((verts (plist-get (gethash elt (etable grph)) :vertices)))
+                             (let ((verts (plist-get (gethash elt (graph--etable grph)) :vertices)))
                              (unless
                                  (or (eq key (car verts))
                                      (eq key (cdr verts)))
                                (setq result nil))))
                            edges))
                       (setq result nil)))
-                  (vtable grph))
+                  (graph--vtable grph))
          result)
        (let ((result t))
          ;; For each edge, check that the list of vertices exists and has the
@@ -1806,9 +1807,9 @@ Key bindings:
           (lambda (key value)
             (let ((vertices (plist-get value :vertices)))
               (setq result t)
-              (let* ((vertex0 (gethash (car vertices) (vtable grph)))
+              (let* ((vertex0 (gethash (car vertices) (graph--vtable grph)))
                      (edges0 (plist-get vertex0 :edges))
-                     (vertex1 (gethash (cdr vertices) (vtable grph)))
+                     (vertex1 (gethash (cdr vertices) (graph--vtable grph)))
                      (edges1 (plist-get vertex1 :edges)))
                 (if (eq vertex0 vertex1)
                     (progn
@@ -1818,14 +1819,14 @@ Key bindings:
                       ;; When the edge is a loop, then it should appear in the
                       ;; node's edge list exactly twice
                       (setq result (and result
-                                        (eq 2 (ninstances key edges0)))))
+                                        (eq 2 (graph--ninstances key edges0)))))
 
                   ;; When it's not a loop, it should appear in the edge list
                   ;; of BOTH terminating nodes exactly once
                   (setq result (and
-                                (eq 1 (ninstances key edges0))
-                                (eq 1 (ninstances key edges1))))))))
-          (etable grph))
+                                (eq 1 (graph--ninstances key edges0))
+                                (eq 1 (graph--ninstances key edges1))))))))
+          (graph--etable grph))
          result)))
 
 (defun graph-create ()
@@ -1834,9 +1835,9 @@ Key bindings:
 
 (defun graph-k-5-p (grph)
   "Return non-nil if GRAPH is isometric to k-5"
-  (and (eq (hash-table-count (vtable grph)) 5)
-       (eq (hash-table-count (etable grph)) 10)
-       (zerop (n-strange-pairs grph))
+  (and (eq (hash-table-count (graph--vtable grph)) 5)
+       (eq (hash-table-count (graph--etable grph)) 10)
+       (zerop (graph--n-strange-pairs grph))
        ;; All vertices must have degree 4
        (let ((ok t))
          (maphash
@@ -1846,16 +1847,16 @@ Key bindings:
                    ok
                    (eq 4
                        (length (plist-get v :edges))))))
-          (vtable grph))
+          (graph--vtable grph))
          ok)))
 
 (defun graph-k-3-3-p (grph)
   "Return non-nil if GRAPH is isometric to k-3-3"
-  (and (eq (hash-table-count (vtable grph)) 6)
-       (eq (hash-table-count (etable grph)) 9)
-       (eq 2 (n-strange-triples grph))))
+  (and (eq (hash-table-count (graph--vtable grph)) 6)
+       (eq (hash-table-count (graph--etable grph)) 9)
+       (eq 2 (graph--n-strange-triples grph))))
 
-(defun combine2 (n)
+(defun graph--combine2 (n)
   "Return a list of n!/2!(n-2)! integer pairs which are 2 combinations of [0,n)"
   (let ((r nil))
   (dotimes (j n)
@@ -1863,7 +1864,7 @@ Key bindings:
       (setq r (cons (list j (+ 1 j i)) r))))
   r))
 
-(defun xx ()
+(defun graph--xx ()
   (interactive)
   (princ (format "%S" (graph-k-5-p the-graph))))
 
@@ -1904,39 +1905,39 @@ Key bindings:
                   (2 4 5)
                   (3 4 5)))
 
-(defun choose (combination lv)
+(defun graph--choose (combination lv)
   "Choose COMBINATION of LV"
   (mapcar (lambda (e) (elt lv e)) combination))
 
-(defun cons-contains (cell a b)
+(defun graph--cons-contains (cell a b)
   "Return non-nil if cell eq (a . b) or (b . a)"
   (or
    (and (eq (car cell) a) (eq (cdr cell) b))
    (and (eq (car cell) b) (eq (cdr cell) a))))
 
-(defun neighbours (a b graph)
+(defun graph--neighbours (a b graph)
   "Return t iff a and b are immediate neighbours in graph"
   (let ((join nil))
     (maphash (lambda (_ v)
                (let ((vv (plist-get v :vertices)))
-                 (when (cons-contains vv a b)
+                 (when (graph--cons-contains vv a b)
                    (setq join t))))
-             (etable graph))
+             (graph--etable graph))
     join))
 
-(defun strangers3 (a b c graph)
+(defun graph--strangers3 (a b c graph)
   "Return t if A B and C are not immediate neighbours in graph"
-  (and (not (neighbours a b graph))
-       (not (neighbours a c graph))
-       (not (neighbours b c graph))))
+  (and (not (graph--neighbours a b graph))
+       (not (graph--neighbours a c graph))
+       (not (graph--neighbours b c graph))))
 
-(defun strangers-l3 (graph l)
-  (strangers3
+(defun graph--strangers-l3 (graph l)
+  (graph--strangers3
    (elt l 0)
    (elt l 1)
    (elt l 2) graph))
 
-(defun n-strange-triples (graph)
+(defun graph--n-strange-triples (graph)
   "Return the number of estranged triples in GRAPH"
   ;; Set vv to a list containing all vertex ids
   (let ((vv nil)
@@ -1944,16 +1945,16 @@ Key bindings:
     (maphash
      (lambda (k _)
        (setq vv (cons k vv)))
-     (vtable graph))
+     (graph--vtable graph))
 
     ;; Now search for triples which are estranged from each other
     (dolist (c c-6-3)
       (let ((triple (mapcar (lambda (x) (elt vv x)) c)))
-        (when (strangers-l3 graph triple)
+        (when (graph--strangers-l3 graph triple)
           (setq strangers (1+ strangers)))))
     strangers))
 
-(defun n-strange-pairs (graph)
+(defun graph--n-strange-pairs (graph)
   "Return the number of estranged pairs in GRAPH"
   ;; Set vv to a list containing all vertex ids
   (let ((vv nil)
@@ -1961,11 +1962,11 @@ Key bindings:
     (maphash
      (lambda (k _)
        (setq vv (cons k vv)))
-     (vtable graph))
+     (graph--vtable graph))
 
     ;; Now search for pairs which are estranged from each other
-    (dolist (c (combine2 5))
+    (dolist (c (graph--combine2 5))
       (let ((pair (mapcar (lambda (x) (elt vv x)) c)))
-        (when (not (neighbours (car pair) (cadr pair) graph))
+        (when (not (graph--neighbours (car pair) (cadr pair) graph))
           (setq strangers (1+ strangers)))))
     strangers))

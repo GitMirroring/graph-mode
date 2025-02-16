@@ -25,24 +25,24 @@
 
 (ert-deftest gt-graph-make-id ()
   "Test the graph-make-id function"
-  (should (string= (graph-make-id "fred")  "fred"))
-  (should (string= (graph-make-id "fr!ed") "fr_0021ed"))
-  (should (string= (graph-make-id "fr_ed")  "fr__ed"))
+  (should (string= (graph--make-id "fred")  "fred"))
+  (should (string= (graph--make-id "fr!ed") "fr_0021ed"))
+  (should (string= (graph--make-id "fr_ed")  "fr__ed"))
   (ert-pass))
 
-;; For reference, xml-name-p passes if the string matches:
+;; For reference, graph--xml-name-p passes if the string matches:
 ;; [[:word:]:_][[:word:]:_.0-9·̀-ͯ‿⁀-]*
 
 
 (ert-deftest gt-xml-name-p ()
   "Test the xml-name-p predicate"
-  (should (xml-name-p "this"))
-  (should-not (xml-name-p "th^is"))
-  (should-not (xml-name-p "th!is"))
-  (should (xml-name-p "th_is"))
-  (should-not (xml-name-p "th'is"))
-  (should-not (xml-name-p "-th_is"))
-  (should (xml-name-p "x-th_s"))
+  (should (graph--xml-name-p "this"))
+  (should-not (graph--xml-name-p "th^is"))
+  (should-not (graph--xml-name-p "th!is"))
+  (should (graph--xml-name-p "th_is"))
+  (should-not (graph--xml-name-p "th'is"))
+  (should-not (graph--xml-name-p "-th_is"))
+  (should (graph--xml-name-p "x-th_s"))
   (ert-pass))
 
 (defun random-string ()
@@ -57,7 +57,7 @@
   (random "")
   (dotimes (_ 10000)
     (let ((in (random-string)))
-      (should (xml-name-p (graph-make-id in)))))
+      (should (graph--xml-name-p (graph--make-id in)))))
   (ert-pass))
 
 (ert-deftest gt-graphp ()
