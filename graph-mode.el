@@ -1712,6 +1712,11 @@ Key bindings:
     (define-key graph-mode-map (kbd "<down-mouse-1>")
       'graph-vertex-drag)
 
+    (defun 2+selected ()
+      "Return non-nil iff two or more vertices are selected"
+      (< 1 (length (graph--find-selected-vertices the-graph
+                                                  the-selection))))
+
     (easy-menu-define nil graph-mode-map
       "A menu for many common commands in Graph Mode"
       '("Graph-Mode"
@@ -1728,8 +1733,11 @@ Key bindings:
         ["Insert K_3,3" graph-insert-k-3-3 t]
         ["Insert Petersen" graph-insert-petersen t]
         "--"
-        ["Align Horizontally" graph-vertex-align-horizontally the-selection]
-        ["Align Vertically" graph-vertex-align-vertically the-selection]
+        ["Align Horizontally" graph-vertex-align-horizontally
+         (2+selected)]
+
+        ["Align Vertically" graph-vertex-align-vertically
+         (2+selected)]
         "--"
         ["Clear" graph-clear
          (graph-not-empty the-graph)]))
