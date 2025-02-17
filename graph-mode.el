@@ -1287,18 +1287,30 @@ with a prefix argument."
              (graph--vtable the-graph))
     (graph--draw-scene window)))
 
+
+(defun graph--get-edge-name ()
+  "Acquire the name of an edge to be created"
+  (if graph-auto-edge-name
+      ""
+    (let ((ename ""))
+      (while (not (graph--xml-name-p ename))
+        (setq ename (read-string "Enter name of new edge: ")))
+      ename)))
+
 (defun graph-edge-add (vn0 vn1 name)
   "Add a new edge between VN0 and VN1 called NAME."
-  (interactive (list (graph--completing-read-vertices "Enter name of vertex 0: "
-                                               (selected-window))
-                     (graph--completing-read-vertices "Enter name of vertex 1: "
-                                               (selected-window))
-                     (if graph-auto-edge-name
-                         ""
-                       (let ((ename ""))
-                         (while (not (graph--xml-name-p ename))
-                           (setq ename (read-string "Enter name of new edge: ")))
-                         ename))))
+  (interactive
+   (let ((vv
+          (graph--find-selected-vertices the-graph the-selection)))
+     (if (eq (length vv) 2)
+         (list (symbol-name (car vv)) (symbol-name (cadr vv))
+               (graph--get-edge-name))
+
+       (list (graph--completing-read-vertices "Enter name of vertex 0: "
+                                              (selected-window))
+             (graph--completing-read-vertices "Enter name of vertex 1: "
+                                              (selected-window))
+             (graph--get-edge-name)))))
 
   (when (string-equal "" name)
     (setq name (graph--make-unique-id (format "e-%s-%s" vn0 vn1) the-graph)))
