@@ -1194,24 +1194,38 @@ new vertices."
   (graph--edge-edit (intern name)))
 
 
-(defun graph-vertex-delete (name)
-  "Delete the vertex called NAME."
-  (interactive (list (graph--completing-read-vertices
-                      "Enter name of vertex to delete: "
-                      (selected-window))))
-
-  (unless (derived-mode-p 'graph-mode)
-    (error "The buffer is not in Graph mode"))
-
-  (let* ((vertex (gethash (intern name) (graph--vtable the-graph)))
+(defun graph--vertex-delete (grph v)
+  "Delete the vertex V"
+  (let* ((vertex (gethash v (graph--vtable grph)))
          (edges (plist-get vertex :edges)))
 
     ;; Delete all the edges which connect to this vertex
     (mapc (lambda (e)
-            (graph--edge-delete the-graph e))
+            (graph--edge-delete grph e))
           edges)
 
-    (remhash (intern name) (graph--vtable the-graph)))
+    (remhash v (graph--vtable grph))))
+
+(defun graph-vertex-delete (name)
+  "Delete the vertex called NAME."
+  (interactive (list
+                (let ((vv
+                       (graph--find-selected-vertices the-graph
+                                                      the-selection)))
+                  (or vv
+                    (graph--completing-read-vertices
+                     "Enter name of vertex to delete: "
+                     (selected-window))))))
+
+  (unless (derived-mode-p 'graph-mode)
+    (error "The buffer is not in Graph mode"))
+
+  (if (listp name)
+      (mapc (lambda (x)
+              (graph--vertex-delete the-graph x))
+            name)
+      (graph--vertex-delete the-graph (intern name)))
+
   (graph--draw-scene (selected-window)))
 
 (defun graph--completing-read-insist (prompt collection &optional criteria)
@@ -1703,6 +1717,8 @@ Key bindings:
       '("Graph-Mode"
         ["Vertex Add" graph-vertex-add t]
         ["Edge Add" graph-edge-add
+         (graph-not-empty the-graph)]
+        ["Vertex Delete" graph-vertex-delete
          (graph-not-empty the-graph)]
         ["Edge Delete" graph-edge-delete
          (graph-has-edges the-graph)]
