@@ -83,7 +83,7 @@ after rotation is isomorphic to that before rotation.
 A @dfn{vertex} (plural ``vertices'') is a component in a graph which can have
 a relationship to other vertices (or to itself).
 By default, a vertex is represented by a circle, but this can be
-changed  @pxref{Vertex Shape}.
+changed (@pxref{Vertex Shape}).
 
 @node Adding Vertices
 @section Adding Vertices
@@ -218,18 +218,20 @@ Valid shapes are:
 @item rectangle
 @end itemize
 Note that a circle is an ellipse and a square is a rectangle.
-To set a vertex to these particular cases, change the @ref{Vertex Aspect} to 1.
+To set a vertex to these particular cases, change the @dfn{aspect} to 1
+(@pxref{Vertex Aspect}).
 
 @node Vertex Aspect
 @subsection Vertex Aspect
 @cindex aspect ratio of vertices
 
-The vertex aspect property is the aspect ratio of the shape with which
-the vertex is visually represented.
-If the @ref{Vertex Shape} is @samp{ellipse} and the aspect is 1.0
+The vertex aspect property is the aspect ratio of the shape
+(@pxref{Vertex Shape}) with which the vertex is visually represented.
+If the vertex shape is @samp{ellipse} and the aspect is 1.0
 then the vertex will be represented by a circle.
-Similarly, if the @ref{Vertex Shape} is @samp{rectangle} and the aspect is 1.0
+Similarly, if the vertex shape is @samp{rectangle} and the aspect is 1.0
 then the vertex will be represented by a square.
+
 
 @node Vertex Label
 @subsection Vertex Label
@@ -237,6 +239,7 @@ then the vertex will be represented by a square.
 
 The vertex label property is a string with which the vertex will be
 annotated.  By default, the label corresponds to its name.
+
 Changing the name from the default should be done with care, since
 this might confuse people when they need to refer to the vertex.
 However, sometimes it might be desirable to set the label to a more
@@ -551,9 +554,9 @@ If this variable is non-nil, then then the names of edges will be automatically 
 
 There are no special provisions to save or export a graph.
 Simply save the buffer in the normal way
-@xref{Saving, Saving, Saving, emacs}.
+(@pxref{Saving, Saving, Saving, emacs}.)
 This will create a file which you can later load and continue editing.
-It is best to save to a file name ending in ``.gph''
+It is best to save to a file name ending in @file{.gph}.
 
 @node Editing using Third Party Tools
 @section Editing using Third Party Tools
@@ -574,7 +577,7 @@ account if you later try to edit that graph using Graph Mode.
 @cindex opening graphs
 
 To load an existing file for editing by Graph Mode, simply visit the file
-(@pxref{Visiting, Visiting, Visiting, emacs}) in the normal way.
+in the normal way. @xref{Visiting, Visiting, Visiting, emacs}.
 
 @node Index
 @unnumbered Index
