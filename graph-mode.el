@@ -128,10 +128,10 @@ The centre of the ellipse is 0/0"
           (ve1 (gethash v1 (graph--vtable grph))))
 
       (unless ve0
-        (message "Edge %S does not exist" v0))
+        (message "Vertex %S does not exist" v0))
 
       (unless ve1
-        (message "Edge %S does not exist" v1))
+        (message "Vertex %S does not exist" v1))
 
       (when (and ve0 ve1)
         (svg--append
