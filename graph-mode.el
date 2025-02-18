@@ -1668,7 +1668,7 @@ Key bindings:
 \\{graph-mode-map}"
   (when (eq major-mode 'graph-mode)
     ;; After a revert, make sure everything is properly displayed
-    (add-hook 'after-revert-hook 'graph-redraw)
+    (add-hook 'after-revert-hook 'graph-redraw 0 t)
 
     (setq-local the-defaults nil)
     (setq-local the-selection nil)
