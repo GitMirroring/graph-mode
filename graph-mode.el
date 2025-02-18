@@ -1054,6 +1054,9 @@ new vertices."
     (remhash (cdr ends) (graph--vtable grph))
     (puthash (car ends) (plist-put e0 :edges new-edges) (graph--vtable grph))
 
+    ;; A vertex has been deleted.  So the edges which used to connect to this
+    ;; vertex must be accounted for.  These we put temporarily into the list
+    ;; dangling-ends
     (maphash (lambda (k v)
                (let ((vv (plist-get v :vertices)))
                  (setq dangling-ends
@@ -1067,6 +1070,7 @@ new vertices."
                              (dangling-ends)))))
              et)
 
+    ;; Now all the dangling ends must be connected to a vertex
     (mapc
      (lambda (end)
        (puthash (car end)
