@@ -962,7 +962,7 @@ aren't just superimposed on top of each other"
         (graph--vertex-list the-graph))
   (graph-redraw))
 
-(defun graph--add-vertex (grph id where)
+(defun graph--vertex-add (grph id where)
   "Add a new vertex with ID"
   (if (gethash id (graph--vtable grph))
       nil
@@ -1022,7 +1022,7 @@ new vertices."
     (dotimes (i n)
       (let* ((v-name (if prefix (format "%s%d" name i) name))
              (id (intern v-name)))
-    (unless (graph--add-vertex the-graph id
+    (unless (graph--vertex-add the-graph id
                    (cons (+ (* graph-default-vertex-size graph-default-vertex-aspect)
                         (* 3  graph-default-vertex-size graph-default-vertex-aspect (mod i xdim)))
                      (+ graph-default-vertex-size (* 3 graph-default-vertex-size (/ i xdim)))))
@@ -1365,7 +1365,7 @@ with a prefix argument."
                                      (format "v%d" i)
                                      the-graph))))
 
-      (graph--add-vertex
+      (graph--vertex-add
        the-graph (intern (aref vertex-vector i))
        (cons (+ (* graph-default-vertex-size graph-default-vertex-aspect)
                 (* 3  graph-default-vertex-size graph-default-vertex-aspect
@@ -1397,7 +1397,7 @@ with a prefix argument."
                                      (format "v%d" i)
                                      the-graph))))
 
-      (graph--add-vertex
+      (graph--vertex-add
        the-graph (intern (aref vertex-vector i))
        (cons (+ (* graph-default-vertex-size graph-default-vertex-aspect)
                 (* 3  graph-default-vertex-size graph-default-vertex-aspect
@@ -1440,7 +1440,7 @@ with a prefix argument."
                                      (format "c%d" i)
                                      the-graph))))
 
-      (graph--add-vertex the-graph (intern (aref vertex-vector i))
+      (graph--vertex-add the-graph (intern (aref vertex-vector i))
                          (cons (+ (* graph-default-vertex-size
                                      graph-default-vertex-aspect)
                                   (* 3  graph-default-vertex-size
@@ -1534,7 +1534,7 @@ with a prefix argument."
                                      (format "c%d" i)
                                      the-graph))))
 
-      (graph--add-vertex the-graph (intern (aref vertex-vector i))
+      (graph--vertex-add the-graph (intern (aref vertex-vector i))
                          (cons (+ (* graph-default-vertex-size
                                      graph-default-vertex-aspect)
                                   (* 3  graph-default-vertex-size
