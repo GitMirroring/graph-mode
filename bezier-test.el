@@ -23,6 +23,21 @@
 
 ;;; Code:
 
+;; n! / (k! / (n-k) !)
+(defun naive-binomial (n k)
+  "Return the binomial coefficient (N,K), or in other words:
+
+N! / (K! (N-K)!)"
+  (/
+   (partial-factorial n k)
+   (factorial (- n k))))
+
+(defun naive-factorial (x)
+  "Naively calculate the factorial of X"
+  (if (zerop x)
+      1
+    (* x (naive-factorial (1- x)))))
+
 (require 'ert)
 
 (ert-deftest bt-naive-factorial ()

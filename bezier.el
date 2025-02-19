@@ -24,12 +24,6 @@
 ;;; Code:
 (eval-when-compile (require 'subr-x))
 
-(defun naive-factorial (x)
-  "Naively calculate the factorial of X"
-  (if (zerop x)
-      1
-    (* x (naive-factorial (1- x)))))
-
 (defun partial-factorial (x stop)
   (unless (>= x stop)
     (error "Partial factorial: %S must be less than %S" stop x))
@@ -42,15 +36,6 @@
 (defun factorial (x)
   "Return the factorial of X"
   (partial-factorial x 0))
-
-;; n! / (k! / (n-k) !)
-(defun naive-binomial (n k)
-  "Return the binomial coefficient (N,K), or in other words:
-
-N! / (K! (N-K)!)"
-  (/
-   (partial-factorial n k)
-   (factorial (- n k))))
 
 (defun binomial (n k)
   "Choose K from N items."
