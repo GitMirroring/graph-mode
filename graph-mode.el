@@ -1030,29 +1030,29 @@ new vertices."
     (graph--draw-scene (selected-window))))
 
 
-(defun graph--edge-elide (id grph)
-  "Elide the edge with the ID id"
+(defun graph--edge-contract (id grph)
+  "Contract the edge with the ID id"
   (let* ((et (graph--etable grph))
          (vt (graph--vtable grph))
-         (ends (plist-get (gethash id et) :vertices))
-         (e0 (gethash (car ends) vt))
-         (e1 (gethash (cdr ends) vt))
-         (orphans (plist-get e1 :edges))
+         (vertex-ids (plist-get (gethash id et) :vertices))
+         (vertex-to-elide (cdr vertex-ids))
+         (vertex-to-resolve (car vertex-ids))
+         (v-elide (gethash vertex-to-elide vt))
+         (v-resolve (gethash vertex-to-resolve vt))
+         (orphans (plist-get v-resolve :edges))
          (new-edges (remq id
                           (append
-                           (plist-get e0 :edges)
+                           (plist-get v-elide :edges)
                            orphans)))
          (dangling-ends nil)
          (doubled-edges (delq id
                               (plist-get
-                               (gethash
-                                (car ends)
-                                vt)
+                               v-elide
                                :edges))))
 
     (graph--edge-delete grph id)
-    (remhash (cdr ends) vt)
-    (puthash (car ends) (plist-put e0 :edges new-edges) vt)
+    (remhash vertex-to-resolve vt)
+    (puthash vertex-to-elide (plist-put v-elide :edges new-edges) vt)
 
     ;; A vertex has been deleted.  So the edges which used to connect to this
     ;; vertex must be accounted for.  These we put temporarily into the list
@@ -1060,17 +1060,17 @@ new vertices."
     (maphash (lambda (k v)
                (let ((vv (plist-get v :vertices)))
                  (setq dangling-ends
-                       (cond ((eq (car vv) (cdr ends))
-                              (cons (cons k (cons (car ends) (cdr vv)))
+                       (cond ((eq (car vv) vertex-to-resolve)
+                              (cons (cons k (cons vertex-to-elide (cdr vv)))
                                     dangling-ends))
 
-                             ((eq (cdr vv) (cdr ends))
-                              (cons (cons k (cons (car vv) (car ends)))
+                             ((eq (cdr vv) vertex-to-resolve)
+                              (cons (cons k (cons (car vv) vertex-to-elide))
                                     dangling-ends))
                              (dangling-ends)))))
              et)
 
-    ;; Now all the dangling ends must be connected to a vertex
+    ;; Now all the dangling vertex-ids must be connected to a vertex
     (mapc
      (lambda (end)
        (puthash (car end)
@@ -1088,7 +1088,7 @@ new vertices."
                                  :vertices))
                               doubled-edges))))
 
-(defun graph-edge-elide (name)
+(defun graph-edge-contract (name)
   "Remove the edge called NAME and merge its terminating vertices into one"
   (interactive (list (graph--completing-read-edges
                       "Enter name of edge to remove: "
@@ -1097,7 +1097,7 @@ new vertices."
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (graph--edge-elide (intern name) the-graph)
+  (graph--edge-contract (intern name) the-graph)
   (graph--draw-scene (selected-window)))
 
 (defun graph-edge-delete (name)
