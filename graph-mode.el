@@ -1033,10 +1033,10 @@ new vertices."
 (defun graph--edge-elide (id grph)
   "Elide the edge with the ID id"
   (let* ((et (graph--etable grph))
-         (edge (gethash id et))
-         (ends (plist-get edge :vertices))
-         (e0 (gethash (car ends) (graph--vtable grph)))
-         (e1 (gethash (cdr ends) (graph--vtable grph)))
+         (vt (graph--vtable grph))
+         (ends (plist-get (gethash id et) :vertices))
+         (e0 (gethash (car ends) vt))
+         (e1 (gethash (cdr ends) vt))
          (orphans (plist-get e1 :edges))
          (new-edges (remq id
                           (append
@@ -1047,12 +1047,12 @@ new vertices."
                               (plist-get
                                (gethash
                                 (car ends)
-                                (graph--vtable grph))
+                                vt)
                                :edges))))
 
     (graph--edge-delete grph id)
-    (remhash (cdr ends) (graph--vtable grph))
-    (puthash (car ends) (plist-put e0 :edges new-edges) (graph--vtable grph))
+    (remhash (cdr ends) vt)
+    (puthash (car ends) (plist-put e0 :edges new-edges) vt)
 
     ;; A vertex has been deleted.  So the edges which used to connect to this
     ;; vertex must be accounted for.  These we put temporarily into the list
@@ -1084,7 +1084,7 @@ new vertices."
             (graph--bend-edges grph (car pr) (cdr pr)))
              (mapcar (lambda (x)
                                 (plist-get
-                                 (gethash x (graph--etable grph))
+                                 (gethash x et)
                                  :vertices))
                               doubled-edges))))
 
