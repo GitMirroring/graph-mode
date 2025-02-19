@@ -1029,6 +1029,31 @@ new vertices."
           (user-error "A vertex called %s already exists" v-name))))
     (graph--draw-scene (selected-window))))
 
+(defun graph--edge-move-end (grph edge vertex-from vertex-to)
+  "Move the end of EDGE from VERTEX-FROM to VERTEX-TO"
+  (let* ((et (graph--etable grph))
+         (vt (graph--vtable grph))
+         (vertex-ids (plist-get (gethash edge et) :vertices)))
+
+    ;; Disconnect the edge from the "from" vertex
+    (plist-put (gethash vertex-from vt)
+               :edges
+               (delq edge (plist-get (gethash vertex-from vt) :edges)))
+
+    ;; Connect the edge to the "to" vertex
+    (plist-put (gethash vertex-to vt)
+               :edges
+               (cons edge (plist-get (gethash vertex-to vt) :edges)))
+
+    ;; Swap the edge terminal from the "from" to the "to"
+    (let ((new-terminals
+           (cond
+            ((eq (car vertex-ids) vertex-from)  (cons vertex-to (cdr vertex-ids)))
+            ((eq (cdr vertex-ids) vertex-from)  (cons (car vertex-ids) vertex-to))
+            (t (error "Where's the edge terminal?")))))
+      (plist-put (gethash edge et) :vertices
+                 new-terminals))))
+
 
 (defun graph--edge-contract (id grph)
   "Contract the edge with the ID id"
