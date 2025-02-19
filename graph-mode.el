@@ -211,7 +211,7 @@ an angle THETA."
      (t (error "No quadrant found")))))
 
 (defun graph--render-connection (svg grph label vx0 vx1 handle colour cadence
-                  terminals style)
+                                     terminals style)
   "Render a true edge (one with distinct vertices) between VX0 and VX1.
 
 HANDLE is a cons (in cartesian coordinates) showing the relative position
@@ -234,54 +234,58 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
                            (sin (+ angle hangle))
                            (car hp)
                            (/ magnitude (cos hangle)))))
-     (alpha0 (atan (cdr handlepos) (car handlepos)))
-     (alpha1 (atan
-          (- (cdr pos1) (cdr pos0) (cdr handlepos))
-          (- (car pos1) (car pos0) (car handlepos))))
+         (alpha0 (atan (cdr handlepos) (car handlepos)))
+         (alpha1 (atan
+                  (- (cdr pos1) (cdr pos0) (cdr handlepos))
+                  (- (car pos1) (car pos0) (car handlepos))))
 
          (dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :size) graph-default-vertex-size))
          (dim0x (* dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
          (shape0 (or (plist-get (gethash vx0 (graph--vtable grph)) :shape) 'ellipse))
-         (intersection0 (funcall (if (eq shape0 'rectangle) 'graph--rectangle-perimeter 'graph--ellipse-perimeter) dim0x dim0y
-                 alpha0))
+         (intersection0 (funcall (if (eq shape0 'rectangle)
+                                     'graph--rectangle-perimeter
+                                   'graph--ellipse-perimeter)
+                                 dim0x dim0y alpha0))
 
          (dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :size) graph-default-vertex-size))
          (dim1x (* dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
          (shape1 (or (plist-get (gethash vx1 (graph--vtable grph)) :shape) 'ellipse))
          (intersection1 (funcall (if (eq shape1 'rectangle) 'graph--rectangle-perimeter 'graph--ellipse-perimeter) dim1x dim1y
-                 alpha1))
+                                 alpha1))
 
-     (curve (list
+         (curve (list
                  (car  handlepos)
                  (cdr  handlepos)
                  (- (car dest) (car intersection1))
                  (- (cdr dest) (cdr intersection1)))))
 
     (apply 'svg-path
-       (append
-        (list svg
-          `((moveto (,intersection0) :relative nil)
-            (quadratic-bezier-curveto (,curve))))
-        (if colour (list :stroke colour) nil)
-        (if (plist-get the-defaults :directed)
-        (list :marker-end "url(#arrow)")
-          (append
-           (if (car terminals)
-           (list :marker-start (format "url(#%s)" (symbol-name (car terminals)))) nil)
-           (if (cdr terminals)
-           (list :marker-end (format "url(#%s)" (symbol-name (cdr terminals)))) nil)))
-        (if cadence (list :stroke-dasharray
+           (append
+            (list svg
+                  `((moveto (,intersection0) :relative nil)
+                    (quadratic-bezier-curveto (,curve))))
+            (if colour (list :stroke colour) nil)
+            (if (plist-get the-defaults :directed)
+                (list :marker-end "url(#arrow)")
+              (append
+               (if (car terminals)
+                   (list :marker-start (format "url(#%s)" (symbol-name (car terminals)))) nil)
+               (if (cdr terminals)
+                   (list :marker-end (format "url(#%s)" (symbol-name (cdr terminals)))) nil)))
+            (if cadence (list :stroke-dasharray
                               (substring (seq-reduce (lambda (acc e) (format "%s %s" acc e)) cadence "") 1))
               nil)))
 
-    (let ((x (car (bezier-to-cartesian (car hp) (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve)))))
-      (y (cdr (bezier-to-cartesian (car hp) (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve))))))
+    (let ((x (car (bezier-to-cartesian (car hp)
+                                       (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve)))))
+          (y (cdr (bezier-to-cartesian (car hp)
+                                       (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve))))))
 
       (apply 'svg-text
              (append
-             (list
-              svg label :x x :y y)
-             (if style (list :style style) nil))))
+              (list
+               svg label :x x :y y)
+              (if style (list :style style) nil))))
     svg))
 
 (defun graph--serialize-hashtable (table &optional pretty)
