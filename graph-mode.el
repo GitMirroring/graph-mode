@@ -210,6 +210,59 @@ an angle THETA."
        v-extent))
      (t (error "No quadrant found")))))
 
+(defun xxxx (grph label vx0 vx1 handle colour cadence
+                 terminals style)
+  "xxxxx"
+  (let* ((pos0 (graph--fetch-vertex-position grph vx0))
+         (pos1 (graph--fetch-vertex-position grph vx1))
+         (angle (atan (- (cdr pos1) (cdr pos0))
+                      (- (car pos1) (car pos0))))
+         (magnitude (graph--cartesian-distance pos1 pos0))
+         (dest (cons
+                (- (car pos1) (car pos0))
+                (- (cdr pos1) (cdr pos0))))
+         (hp (or handle (cons 0.5 0.0)))
+         (hangle (atan (cdr hp) (car hp)))
+         (handlepos (cons (*
+                           (cos (+ angle hangle))
+                           (car hp)
+                           (/ magnitude (cos hangle)))
+                          (*
+                           (sin (+ angle hangle))
+                           (car hp)
+                           (/ magnitude (cos hangle)))))
+         (alpha0 (atan (cdr handlepos) (car handlepos)))
+         (alpha1 (atan
+                  (- (cdr pos1) (cdr pos0) (cdr handlepos))
+                  (- (car pos1) (car pos0) (car handlepos))))
+
+         (dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :size) graph-default-vertex-size))
+         (dim0x (* dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
+         (shape0 (or (plist-get (gethash vx0 (graph--vtable grph)) :shape) 'ellipse))
+         (intersection0 (funcall (if (eq shape0 'rectangle)
+                                     'graph--rectangle-perimeter
+                                   'graph--ellipse-perimeter)
+                                 dim0x dim0y alpha0))
+
+         (dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :size) graph-default-vertex-size))
+         (dim1x (* dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
+         (shape1 (or (plist-get (gethash vx1 (graph--vtable grph)) :shape) 'ellipse))
+         (intersection1 (funcall (if (eq shape1 'rectangle) 'graph--rectangle-perimeter 'graph--ellipse-perimeter) dim1x dim1y
+                                 alpha1))
+
+         (curve (list
+                 (car  handlepos)
+                 (cdr  handlepos)
+                 (- (car dest) (car intersection1))
+                 (- (cdr dest) (cdr intersection1)))))
+
+
+    (let ((x (car (bezier-to-cartesian (car hp)
+                                       (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve)))))
+          (y (cdr (bezier-to-cartesian (car hp)
+                                       (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve))))))
+      (cons x y))))
+
 (defun graph--render-connection (svg grph label vx0 vx1 handle colour cadence
                                      terminals style)
   "Render a true edge (one with distinct vertices) between VX0 and VX1.
@@ -281,12 +334,20 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
           (y (cdr (bezier-to-cartesian (car hp)
                                        (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve))))))
 
+      (let ((foo (xxxx  grph label vx0 vx1 handle colour cadence       terminals style)))
+
+        (unless (equal (car foo) x)
+          (error "X is wrong"))
+
+        (unless (equal (cdr foo) y)
+          (error "Y is wrong"))
+
       (apply 'svg-text
              (append
               (list
                svg label :x x :y y)
               (if style (list :style style) nil))))
-    svg))
+    svg)))
 
 (defun graph--serialize-hashtable (table &optional pretty)
   "Return a string representation of TABLE."

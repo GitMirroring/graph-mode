@@ -71,17 +71,6 @@
   :group 'grid
   :type `(boolean))
 
-(defcustom graph-auto-grid-color t
-  "Non-nil if the grid colour is to be automatically determined."
-  :group 'grid
-  :type `(boolean))
-
-(defcustom graph-grid-color "blue"
-  "The colour in which the grid will be rendered.  If graph-auto-grid-color is
-non-nil, then this variable is ignored."
-  :group 'grid
-  :type `(color))
-
 (defcustom graph-snap-to-grid t
   "When placing objects automatically gravitate to a grid boundary."
   :group 'grid
