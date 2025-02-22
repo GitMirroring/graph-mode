@@ -210,9 +210,9 @@ an angle THETA."
        v-extent))
      (t (error "No quadrant found")))))
 
-(defun xxxx (grph label vx0 vx1 handle colour cadence
-                 terminals style)
-  "xxxxx"
+(defun graph--edge-curve (grph vx0 vx1 handle)
+  "Return a cons (INTERTECTION . CURVE) which is the curve of the edge defined
+by VX0, VX1 and HANDLE"
   (let* ((pos0 (graph--fetch-vertex-position grph vx0))
          (pos1 (graph--fetch-vertex-position grph vx1))
          (angle (atan (- (cdr pos1) (cdr pos0))
@@ -237,18 +237,23 @@ an angle THETA."
                   (- (car pos1) (car pos0) (car handlepos))))
 
          (dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :size) graph-default-vertex-size))
-         (dim0x (* dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
+         (dim0x (* dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :aspect)
+                             graph-default-vertex-aspect)))
          (shape0 (or (plist-get (gethash vx0 (graph--vtable grph)) :shape) 'ellipse))
+
+         (dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :size) graph-default-vertex-size))
+         (dim1x (* dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :aspect)
+                             graph-default-vertex-aspect)))
+         (shape1 (or (plist-get (gethash vx1 (graph--vtable grph)) :shape) 'ellipse))
          (intersection0 (funcall (if (eq shape0 'rectangle)
                                      'graph--rectangle-perimeter
                                    'graph--ellipse-perimeter)
                                  dim0x dim0y alpha0))
 
-         (dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :size) graph-default-vertex-size))
-         (dim1x (* dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
-         (shape1 (or (plist-get (gethash vx1 (graph--vtable grph)) :shape) 'ellipse))
-         (intersection1 (funcall (if (eq shape1 'rectangle) 'graph--rectangle-perimeter 'graph--ellipse-perimeter) dim1x dim1y
-                                 alpha1))
+         (intersection1 (funcall (if (eq shape1 'rectangle)
+                                     'graph--rectangle-perimeter
+                                   'graph--ellipse-perimeter)
+                                 dim1x dim1y alpha1))
 
          (curve (list
                  (car  handlepos)
@@ -256,12 +261,7 @@ an angle THETA."
                  (- (car dest) (car intersection1))
                  (- (cdr dest) (cdr intersection1)))))
 
-
-    (let ((x (car (bezier-to-cartesian (car hp)
-                                       (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve)))))
-          (y (cdr (bezier-to-cartesian (car hp)
-                                       (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve))))))
-      (cons x y))))
+    (cons intersection0 curve)))
 
 (defun graph--render-connection (svg grph label vx0 vx1 handle colour cadence
                                      terminals style)
@@ -269,85 +269,39 @@ an angle THETA."
 
 HANDLE is a cons (in cartesian coordinates) showing the relative position
  of the handle.  The string LABEL is displayed on the edge."
-  (let* ((pos0 (graph--fetch-vertex-position grph vx0))
-         (pos1 (graph--fetch-vertex-position grph vx1))
-         (angle (atan (- (cdr pos1) (cdr pos0))
-                      (- (car pos1) (car pos0))))
-         (magnitude (graph--cartesian-distance pos1 pos0))
-         (dest (cons
-                (- (car pos1) (car pos0))
-                (- (cdr pos1) (cdr pos0))))
-         (hp (or handle (cons 0.5 0.0)))
-         (hangle (atan (cdr hp) (car hp)))
-         (handlepos (cons (*
-                           (cos (+ angle hangle))
-                           (car hp)
-                           (/ magnitude (cos hangle)))
-                          (*
-                           (sin (+ angle hangle))
-                           (car hp)
-                           (/ magnitude (cos hangle)))))
-         (alpha0 (atan (cdr handlepos) (car handlepos)))
-         (alpha1 (atan
-                  (- (cdr pos1) (cdr pos0) (cdr handlepos))
-                  (- (car pos1) (car pos0) (car handlepos))))
-
-         (dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :size) graph-default-vertex-size))
-         (dim0x (* dim0y (or (plist-get (gethash vx0 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
-         (shape0 (or (plist-get (gethash vx0 (graph--vtable grph)) :shape) 'ellipse))
-         (intersection0 (funcall (if (eq shape0 'rectangle)
-                                     'graph--rectangle-perimeter
-                                   'graph--ellipse-perimeter)
-                                 dim0x dim0y alpha0))
-
-         (dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :size) graph-default-vertex-size))
-         (dim1x (* dim1y (or (plist-get (gethash vx1 (graph--vtable grph)) :aspect) graph-default-vertex-aspect)))
-         (shape1 (or (plist-get (gethash vx1 (graph--vtable grph)) :shape) 'ellipse))
-         (intersection1 (funcall (if (eq shape1 'rectangle) 'graph--rectangle-perimeter 'graph--ellipse-perimeter) dim1x dim1y
-                                 alpha1))
-
-         (curve (list
-                 (car  handlepos)
-                 (cdr  handlepos)
-                 (- (car dest) (car intersection1))
-                 (- (cdr dest) (cdr intersection1)))))
-
-    (apply 'svg-path
-           (append
-            (list svg
-                  `((moveto (,intersection0) :relative nil)
-                    (quadratic-bezier-curveto (,curve))))
-            (if colour (list :stroke colour) nil)
-            (if (plist-get the-defaults :directed)
-                (list :marker-end "url(#arrow)")
-              (append
-               (if (car terminals)
-                   (list :marker-start (format "url(#%s)" (symbol-name (car terminals)))) nil)
-               (if (cdr terminals)
-                   (list :marker-end (format "url(#%s)" (symbol-name (cdr terminals)))) nil)))
-            (if cadence (list :stroke-dasharray
-                              (substring (seq-reduce (lambda (acc e) (format "%s %s" acc e)) cadence "") 1))
-              nil)))
-
-    (let ((x (car (bezier-to-cartesian (car hp)
-                                       (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve)))))
-          (y (cdr (bezier-to-cartesian (car hp)
-                                       (l-to-lcons (append (list (car intersection0) (cdr intersection0)) curve))))))
-
-      (let ((foo (xxxx  grph label vx0 vx1 handle colour cadence       terminals style)))
-
-        (unless (equal (car foo) x)
-          (error "X is wrong"))
-
-        (unless (equal (cdr foo) y)
-          (error "Y is wrong"))
-
-      (apply 'svg-text
+  (let* ((hp (or handle (cons 0.5 0.0)))
+         (edge-locus (graph--edge-curve grph vx0 vx1 handle))
+         (intersection0 (car edge-locus))
+         (curve (cdr edge-locus))
+         (xy (bezier-to-cartesian (car hp)
+                                  (l-to-lcons (append (list (car intersection0)
+                                                            (cdr intersection0))
+                                                      curve)))))
+      ;; Render the edge's location
+      (apply 'svg-path
              (append
-              (list
-               svg label :x x :y y)
-              (if style (list :style style) nil))))
-    svg)))
+              (list svg
+                    `((moveto (,intersection0) :relative nil)
+                      (quadratic-bezier-curveto (,curve))))
+              (if colour (list :stroke colour) nil)
+              (if (plist-get the-defaults :directed)
+                  (list :marker-end "url(#arrow)")
+                (append
+                 (if (car terminals)
+                     (list :marker-start (format "url(#%s)" (symbol-name (car terminals)))) nil)
+                 (if (cdr terminals)
+                     (list :marker-end (format "url(#%s)" (symbol-name (cdr terminals)))) nil)))
+              (if cadence (list :stroke-dasharray
+                                (substring (seq-reduce (lambda (acc e) (format "%s %s" acc e)) cadence "") 1))
+                nil)))
+
+        ;; Render the label of the edge
+        (apply 'svg-text
+               (append
+                (list
+                 svg label :x (car xy) :y (cdr xy))
+                (if style (list :style style) nil)))
+      svg))
 
 (defun graph--serialize-hashtable (table &optional pretty)
   "Return a string representation of TABLE."
@@ -408,16 +362,14 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
 
 (defun graph--grid-color (frame)
   "Return the colour of the grid lines"
-  (if graph-auto-grid-color
-      (let ((cc
-             (color-complement
-              (frame-parameter frame
-                               'background-color))))
+  (let ((cc
+         (color-complement
+          (frame-parameter frame
+                           'background-color))))
 
-        (color-rgb-to-hex (nth 0 cc)
-                          (nth 1 cc)
-                          (nth 2 cc) 2))
-    graph-grid-color))
+    (color-rgb-to-hex (nth 0 cc)
+                      (nth 1 cc)
+                      (nth 2 cc) 2)))
 
 (defun graph--draw-scene (window)
   "Redraw the scene in WINDOW."
