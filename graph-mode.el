@@ -263,6 +263,56 @@ by VX0, VX1 and HANDLE"
 
     (cons intersection0 curve)))
 
+(defun graph-edge-subdivide (name)
+  "Delete the edge called NAME"
+  (interactive (list
+                (or (car
+                     (graph--find-selected-edges the-graph the-selection))
+                    (intern (graph--completing-read-edges
+                             "Enter name of edge to subdivide: "
+                             (selected-window))))))
+
+  (unless (derived-mode-p 'graph-mode)
+    (error "The buffer is not in Graph mode"))
+
+  (graph--edge-subdivide the-graph name
+                         (intern
+                          (graph--make-unique-id "nv" the-graph))
+                         (intern
+                          (graph--make-unique-id "ne" the-graph)))
+
+  (graph--draw-scene (selected-window)))
+
+(defun graph--edge-subdivide (grph id new-vertex new-edge)
+  "Add a new vertex which subdivides EDGE using NEW-VERTEX and NEW-EDGE"
+  (let* ((edge (gethash id (graph--etable grph)))
+         (vertices (plist-get edge :vertices))
+         (end0 (plist-get (gethash (car vertices) (graph--vtable grph)) :coords))
+         (handle (plist-get edge :handle))
+         (hp (or handle (cons 0.5 0.0)))
+         (edge-locus (graph--edge-curve grph
+                                        (car vertices)
+                                        (cdr vertices)
+                                        handle))
+         (intersection0 (car edge-locus))
+         (curve (cdr edge-locus))
+         (xy (bezier-to-cartesian (car hp)
+                                  (l-to-lcons (append (list (car intersection0)
+                                                            (cdr intersection0))
+                                                      curve)))))
+    (graph--vertex-add grph new-vertex
+                       (cons
+                        (+ (car end0)
+                           (car xy))
+                        (+ (cdr end0)
+                           (cdr xy))))
+
+    (graph--edge-move-end grph id
+                          (car vertices) new-vertex)
+
+    (graph--add-edge grph
+                     new-vertex (car vertices) new-edge)))
+
 (defun graph--render-connection (svg grph label vx0 vx1 handle colour cadence
                                      terminals style)
   "Render a true edge (one with distinct vertices) between VX0 and VX1.
@@ -377,10 +427,10 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
              (buffer-local-boundp 'the-graph (window-buffer window))
              the-graph)
     (let ((grph (buffer-local-value 'the-graph (window-buffer window))))
-      (when graph-debug
-        (unless (graph-consistent-p grph)
-          (message "Graph is inconsistent.  Entering debug.")
-          (debug)))
+      ;; (when graph-debug
+      ;;   (unless (graph-consistent-p grph)
+      ;;     (message "Graph is inconsistent.  Entering debug.")
+      ;;     (debug)))
       (with-current-buffer (window-buffer window)
         (let ((inhibit-read-only t)
               (saved-point (point)))
@@ -980,7 +1030,8 @@ aren't just superimposed on top of each other"
   (graph-redraw))
 
 (defun graph--vertex-add (grph id where)
-  "Add a new vertex with ID"
+  "Add a new vertex with ID.  WHERE should be nil or a cons describing
+where to put the vertex."
   (if (gethash id (graph--vtable grph))
       nil
     (puthash id `(:coords ,(or where (cons 60 75))) (graph--vtable grph))))
@@ -1052,6 +1103,9 @@ new vertices."
          (vt (graph--vtable grph))
          (vertex-ids (plist-get (gethash edge et) :vertices)))
 
+    (unless vertex-ids
+      (error "Edge %S has no vertices" edge))
+
     ;; Disconnect the edge from the "from" vertex
     (plist-put (gethash vertex-from vt)
                :edges
@@ -1065,12 +1119,11 @@ new vertices."
     ;; Swap the edge terminal from the "from" to the "to"
     (let ((new-terminals
            (cond
-            ((eq (car vertex-ids) vertex-from)  (cons vertex-to (cdr vertex-ids)))
-            ((eq (cdr vertex-ids) vertex-from)  (cons (car vertex-ids) vertex-to))
+            ((eq (car vertex-ids) vertex-from) (cons vertex-to (cdr vertex-ids)))
+            ((eq (cdr vertex-ids) vertex-from) (cons (car vertex-ids) vertex-to))
             (t (error "Where's the edge terminal?")))))
       (plist-put (gethash edge et) :vertices
                  new-terminals))))
-
 
 (defun graph--edge-contract (id grph)
   "Contract the edge with the ID id"
@@ -1132,14 +1185,17 @@ new vertices."
 
 (defun graph-edge-contract (name)
   "Remove the edge called NAME and merge its terminating vertices into one"
-  (interactive (list (graph--completing-read-edges
-                      "Enter name of edge to remove: "
-                      (selected-window))))
+  (interactive (list
+                (or (car
+                     (graph--find-selected-edges the-graph the-selection))
+                    (intern (graph--completing-read-edges
+                     "Enter name of edge to remove: "
+                     (selected-window))))))
 
   (unless (derived-mode-p 'graph-mode)
     (error "The buffer is not in Graph mode"))
 
-  (graph--edge-contract (intern name) the-graph)
+  (graph--edge-contract name the-graph)
   (graph--draw-scene (selected-window)))
 
 (defun graph-edge-delete (name)
@@ -1772,6 +1828,10 @@ Key bindings:
         ["Vertex Delete" graph-vertex-delete
          (graph-not-empty the-graph)]
         ["Edge Delete" graph-edge-delete
+         (graph-has-edges the-graph)]
+        ["Edge Subdivide" graph-edge-subdivide
+         (graph-has-edges the-graph)]
+        ["Edge Contract" graph-edge-contract
          (graph-has-edges the-graph)]
         "--"
         ["Insert K_n" graph-insert-complete t]
