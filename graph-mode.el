@@ -310,7 +310,7 @@ by VX0, VX1 and HANDLE"
     (graph--edge-move-end grph id
                           (car vertices) new-vertex)
 
-    (graph--add-edge grph
+    (graph--edge-add grph
                      new-vertex (car vertices) new-edge)))
 
 (defun graph--render-connection (svg grph label vx0 vx1 handle colour cadence
@@ -959,7 +959,7 @@ rounded number to that value.  Otherwise return MOUSE-POS"
              (graph--etable grph))
     l))
 
-(defun graph--add-edge (grph v0 v1 id)
+(defun graph--edge-add (grph v0 v1 id)
   "Add an edge between V0 and V1 with the id ID"
   ;; First update the edge references of the endpoints
   (let* ((vertex0 (gethash v0 (graph--vtable grph)))
@@ -1441,7 +1441,7 @@ with a prefix argument."
         (vx0 (intern vn0))
         (vx1 (intern vn1)))
 
-    (graph--add-edge the-graph vx0 vx1 id)
+    (graph--edge-add the-graph vx0 vx1 id)
     (when graph-auto-edge-name
       (graph--edge-set-property the-graph id :label ""))
     (graph--draw-scene (selected-window))))
@@ -1471,7 +1471,7 @@ with a prefix argument."
              (+ graph-default-vertex-size (* 3 graph-default-vertex-size
                                              (/ i xdim)))))
       (dotimes (j i)
-        (graph--add-edge the-graph
+        (graph--edge-add the-graph
                          (intern (aref vertex-vector i))
                          (intern (aref vertex-vector j))
                          (intern (graph--make-unique-id
@@ -1505,7 +1505,7 @@ with a prefix argument."
 
     (dotimes (i 3)
       (dotimes (j 3)
-        (graph--add-edge the-graph
+        (graph--edge-add the-graph
                          (intern (aref vertex-vector (* i 2)))
                          (intern (aref vertex-vector (1+ (* j 2))))
                          (intern (graph--make-unique-id
@@ -1548,7 +1548,7 @@ with a prefix argument."
 
 
     (dotimes (i 5)
-      (graph--add-edge the-graph
+      (graph--edge-add the-graph
                        (intern (aref vertex-vector (mod i 5)))
                        (intern (aref vertex-vector (mod (1+ i) 5)))
                        (intern
@@ -1557,7 +1557,7 @@ with a prefix argument."
 
     (dotimes (i 5)
       (let ((x (+ 5 (mod i 5))))
-        (graph--add-edge the-graph
+        (graph--edge-add the-graph
                          (intern (aref vertex-vector x))
                          (intern (aref vertex-vector (mod (+ 2 x) 5) ))
                          (intern
@@ -1566,7 +1566,7 @@ with a prefix argument."
 
     (dotimes (i 5)
       (let ((x (+ 5 (mod i 5))))
-        (graph--add-edge the-graph
+        (graph--edge-add the-graph
                          (intern (aref vertex-vector x))
                          (intern (aref vertex-vector (+ 5(mod (+ 2 x) 5) )))
                          (intern
@@ -1641,7 +1641,7 @@ with a prefix argument."
                                   (* 3 graph-default-vertex-size (/ i xdim))))))
     (dotimes (i n)
       (let ((j (if (eq i (1- n)) 0 (1+ i))))
-        (graph--add-edge the-graph
+        (graph--edge-add the-graph
                          (intern (aref vertex-vector i))
                          (intern (aref vertex-vector j))
                          (intern (graph--make-unique-id
