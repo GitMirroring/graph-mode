@@ -2,7 +2,8 @@ NAME=graph-mode
 VERSION=$(shell sed -n -e '/^;; Version/s/^;; Version: \([0-9\.]*\).*/\1/p' graph-mode.el)
 pkg=$(NAME)-$(VERSION)
 
-EL_FILES=graph-mode.el transform.el graph-element-form.el graph-settings.el bezier.el xcss.el
+EL_FILES=graph-mode.el transform.el graph-element-form.el graph-settings.el \
+	bezier.el xcss.el
 
 FILES=$(EL_FILES) COPYING graph-mode.info dir
 
@@ -75,6 +76,6 @@ check3: $(EL_FILES) $(TEST_FILES)
 ## Check we have remembered to increment the version number
 check4: graph-mode.el
 	export dir=/tmp ; \
-	emacs -batch --eval='(let() (push "/home/jdarrington/ME/graph-mode" load-path) (load-file "graph-mode.el") (princ (format "%s" the-version)))' > $$dir/xx && \
+	emacs -batch --eval='(let() (push "$(PWD)" load-path) (load-file "graph-mode.el") (princ (format "%s" the-version)))' > $$dir/xx && \
 	printf $(VERSION) > $$dir/yy ; \
 	diff $$dir/xx $$dir/yy
