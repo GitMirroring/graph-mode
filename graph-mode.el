@@ -1,6 +1,9 @@
 ;;; graph-mode.el --- Rendering algorithms for Graph  -*- lexical-binding:t -*-
 ;; Copyright (C) 2025 John Darrington
 
+(defconst the-version "0.0.1"
+  "The version of this package")
+
 ;; Author: John Darrington <john@cellform.com>
 ;; Version: 0.0.1
 ;; Maintainer: John Darrington <john@cellform.com>
@@ -393,9 +396,6 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
 
 (defconst magic-string "embedded-graph: "
   "The magic string which identifies the comment containing the graph data")
-
-(defvar the-version nil
-  "The version of this package")
 
 (defun graph--extract-style (pl)
   "Return the font- parameters in P as a CSS style string"

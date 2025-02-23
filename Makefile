@@ -55,8 +55,8 @@ really-clean: clean
 
 TEST_FILES=bezier-test.el graph-test.el transform-test.el xcss-test.el
 
-.PHONY: check check0 check1 check2 check3
-check: check0 check1 check2 check3
+.PHONY: check check0 check1 check2 check3 check4
+check: check0 check1 check2 check3 check4
 
 check0: $(EL_FILES) $(TEST_FILES)
 	emacs -batch --eval='(let() (push "$(PWD)" load-path) $(foreach f,$^,(load-file "$f")) (ert-run-tests-batch t))'
@@ -71,3 +71,10 @@ check2: $(EL_FILES) $(TEST_FILES)
 check3: $(EL_FILES) $(TEST_FILES)
 	! grep '	' $^
 	! grep ' $$' $^
+
+## Check we have remembered to increment the version number
+check4: graph-mode.el
+	export dir=/tmp ; \
+	emacs -batch --eval='(let() (push "/home/jdarrington/ME/graph-mode" load-path) (load-file "graph-mode.el") (princ (format "%s" the-version)))' > $$dir/xx && \
+	printf $(VERSION) > $$dir/yy ; \
+	diff $$dir/xx $$dir/yy
