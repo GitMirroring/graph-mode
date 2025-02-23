@@ -1034,7 +1034,9 @@ aren't just superimposed on top of each other"
 where to put the vertex."
   (if (gethash id (graph--vtable grph))
       nil
-    (puthash id `(:coords ,(or where (cons 60 75))) (graph--vtable grph))))
+    (puthash id `(:coords ,(or where (cons 60 75))
+                          :shape ,graph-default-vertex-shape)
+             (graph--vtable grph))))
 
 (defun graph--xml-name-p (str)
   "Return non nil if str is acceptable as a name in XML"

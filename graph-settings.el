@@ -96,6 +96,12 @@
   :group 'edge
   :type `(color))
 
+(defcustom graph-default-vertex-shape 'ellipse
+  "The default shape for vertices."
+  :group 'vertex
+  :type `(choice (const ellipse)
+         (const rectangle)))
+
 (defcustom graph-default-vertex-size 50
   "The default size of vertices."
   :group 'vertex

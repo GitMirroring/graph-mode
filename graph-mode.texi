@@ -513,61 +513,65 @@ graph mode.
 
 The following custom variables affect the way in which new vertices are rendered.
 
-@deftypevr vertex color graph-default-vertex-color
-The colour in which vertices will be rendered.  The default value is ``red''
-@end deftypevr
+@deftypevar color graph-default-vertex-color
+The colour in which vertices will be rendered.  The default value is ``red''.
+@end deftypevar
 
-@deftypevr vertex posint graph-default-vertex-size
+@deftypevar choice graph-default-vertex-shape
+The shape of new vertices. The default shape is @code{(quote ellipse)}.
+@end deftypevar
+
+@deftypevar posint graph-default-vertex-size
 The size of new vertices. The default size is 50.
-@end deftypevr
+@end deftypevar
 
-@deftypevr vertex posnum graph-default-vertex-aspect
+@deftypevar posnum graph-default-vertex-aspect
 The default aspect ratio of new vertices.  The default value is 1.0.
-@end deftypevr
+@end deftypevar
 
-@deftypevr vertex posint graph-default-vertex-font-size 30
+@deftypevar posint graph-default-vertex-font-size
 The font size for labels of new vertices in pixels.  The default value is 30.
-@end deftypevr
+@end deftypevar
 
-@deftypevr vertex choice graph-default-vertex-font-family
+@deftypevar choice graph-default-vertex-font-family
 The default font family for the labels of new vertices.
 The default value is @code{(quote sans-serif)}.
-@end deftypevr
+@end deftypevar
 
-@deftypevr vertex choice graph-default-vertex-font-style
+@deftypevar choice graph-default-vertex-font-style
 The default font style for the labels of new vertices.
 The default value is @code{(quote normal)}.
-@end deftypevr
+@end deftypevar
 
 @node Edge Customization
 @section Edge Customization
 
 The following custom variables affect the way in which new edges are rendered.
 
-@deftypevr edge color graph-default-edge-color
-The colour in which edges will be rendered.  The default value is ``green''
-@end deftypevr
+@deftypevar color graph-default-edge-color
+The colour in which edges will be rendered.  The default value is ``green''.
+@end deftypevar
 
-@deftypevr edge boolean graph-auto-edge-name
+@deftypevar boolean graph-auto-edge-name
 If this variable is non-nil, then then the names of edges will be automatically
 assigned, and their labels will be set to the empty string.
 If it is @code{nil}, then you will be prompted for a name when inserting
 new edges and the label will correspond to the name.
-@end deftypevr
+@end deftypevar
 
-@deftypevr edge posint graph-default-edge-font-size 30
+@deftypevar posint graph-default-edge-font-size
 The font size for labels of new edges in pixels.  The default value is 25.
-@end deftypevr
+@end deftypevar
 
-@deftypevr edge choice graph-default-edge-font-family
+@deftypevar choice graph-default-edge-font-family
 The default font family for the labels of new edges.
 The default value is @code{(quote sans-serif)}.
-@end deftypevr
+@end deftypevar
 
-@deftypevr edge choice graph-default-edge-font-style
+@deftypevar choice graph-default-edge-font-style
 The default font style for the labels of new edges.
 The default value is @code{(quote normal)}.
-@end deftypevr
+@end deftypevar
 
 @node The Grid
 @section The Grid
@@ -582,26 +586,26 @@ has an affinity towards lines on grid.
 
 The following custom variables affect the appearance and behaviour of the grid:
 
-@deftypevr grid posint graph-grid-spacing
+@deftypevar posint graph-grid-spacing
 The distance in pixels between positions on the grid.
-@end deftypevr
+@end deftypevar
 
-@deftypevr grid boolean graph-grid-visible
+@deftypevar boolean graph-grid-visible
 Whether or not the grid is visible.
-@end deftypevr
+@end deftypevar
 
-@deftypevr grid boolean graph-snap-to-grid
+@deftypevar boolean graph-snap-to-grid
 When this variable is nil, vertices will have no affinity towards the grid
 lines, even if the grid is visible.
-@end deftypevr
+@end deftypevar
 
 @node Miscellaneous
 @section  Miscellaneous
 
-@deftypevr graph boolean graph-debug
+@deftypevar boolean graph-debug
 This variable is intended for development and debugging of graph mode.
 Normally it should be set to nil.
-@end deftypevr
+@end deftypevar
 
 @node Exporting a Graph
 @chapter Exporting a Graph
