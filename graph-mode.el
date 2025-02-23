@@ -1788,7 +1788,7 @@ Key bindings:
           (graph-mode))))
 
     ;; Set the mouse cursor to a NW arrow
-    (setq x-pointer-shape 2)
+    (setq x-pointer-shape x-pointer-arrow)
     (set-mouse-color (frame-parameter nil 'mouse-color))
 
     (advice-add 'undo :after #'graph--import-graph)
