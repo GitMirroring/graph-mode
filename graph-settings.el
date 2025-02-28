@@ -102,6 +102,11 @@
   :type `(choice (const ellipse)
          (const rectangle)))
 
+(defcustom graph-default-vertex-stroke-width 1
+  "The default stroke width for vertices."
+  :group 'vertex
+  :type `(posint))
+
 (defcustom graph-default-vertex-size 50
   "The default size of vertices."
   :group 'vertex
@@ -170,6 +175,13 @@ has been set"
   (or
    (plist-get defaults :vertex-color)
    graph-default-vertex-color))
+
+(defun default-vertex-width (defaults)
+  "Return the default vertex width for this graph, or the global default if none
+ has been set"
+  (or
+   (plist-get defaults :vertex-width)
+   graph-default-vertex-stroke-width))
 
 
 (provide 'graph-settings)

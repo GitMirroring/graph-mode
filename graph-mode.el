@@ -630,6 +630,7 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
                              "\n}\n"
                              ".graph-edge > text {\n"
                              (css-properties `(:stroke green
+                                                       :stroke-width "1px"
                                                        :fill green
                                                        :font-size  ,(concat (number-to-string graph-default-edge-font-size) "px")
                                                        :font-family ,(symbol-name graph-default-edge-font-family)
@@ -638,11 +639,13 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
                              "\n}\n"
                              ".graph-vertex {\n"
                              (css-properties `(:fill none
+                                                     :stroke-width ,(concat (number-to-string graph-default-vertex-stroke-width) "px")
                                                      :stroke ,(css-colour (default-vertex-color the-defaults))))
                              "\n}\n"
                              ".graph-vertex > text {\n"
                              (css-properties
                               `(:stroke "green"
+                                        :stroke-width "1px"
                                         :fill "green"
                                         :text-anchor "middle"
                                         :font-size ,(concat (number-to-string graph-default-vertex-font-size) "px")

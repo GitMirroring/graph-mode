@@ -160,6 +160,7 @@ Size:               50
 Shape:              (*) ellipse
                     ( ) rectangle
 Aspect:             1.00
+Stroke Width:       1
 
 Font Size:          30
 Font Family:        [ Choose ] Sans Serif
@@ -205,6 +206,14 @@ the colours and how to specify them.
 
 The vertex size property determines the size in pixels of the
 vertex's visual representation.
+
+@node Vertex Stroke Width
+@subsection Vertex Stroke Width
+@cindex stroke width of vertices
+@cindex vertex stroke width
+
+The vertex stroke width property determines the width in pixels of the
+vertex's perimeter.
 
 @node Vertex Shape
 @subsection Vertex Shape
@@ -519,6 +528,10 @@ The colour in which vertices will be rendered.  The default value is ``red''.
 
 @deftypevar choice graph-default-vertex-shape
 The shape of new vertices. The default shape is @code{(quote ellipse)}.
+@end deftypevar
+
+@deftypevar posint graph-default-vertex-stoke-width
+The width of the stroke rendering the perimeter of vertices. The default width is 1.
 @end deftypevar
 
 @deftypevar posint graph-default-vertex-size

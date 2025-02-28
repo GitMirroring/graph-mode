@@ -137,6 +137,7 @@ fails lookup a default in the plist DEFAULTS."
          ((eq prop :color) (default-vertex-color defaults))
          ((eq prop :shape) 'ellipse)
          ((eq prop :size) graph-default-vertex-size)
+         ((eq prop :stroke-width) (default-vertex-width defaults))
          ((eq prop :aspect) graph-default-vertex-aspect)
          ((eq prop :label) nil)
          ((eq prop :font-family) graph-default-vertex-font-family)
@@ -393,6 +394,20 @@ fails lookup a default in the plist DEFAULTS."
                             :action (lambda (wid &rest _)
                                       (if (widget-apply wid :validate)
                                           (user-error "The aspect ratio is not valid: %s!"
+                                                      (widget-get wid :error))
+                                        (widget-field-action wid))))
+            :stroke-width
+            ,(widget-create 'natnum
+                            :value (get-vprop initial-value :stroke-width defaults)
+                            :value-to-external (lambda (_w val)
+                                                 (string-to-number val))
+                            :value-to-internal (lambda (_w val) (format "%d" val))
+                            :format "Stroke Width:\t%v"
+                            :tag "stroke-width"
+                            :error "Please enter an integral number of pixels"
+                            :action (lambda (wid &rest _)
+                                      (if (widget-apply wid :validate)
+                                          (user-error "The stroke width is not valid: %s!"
                                                       (widget-get wid :error))
                                         (widget-field-action wid))))
             :font-size
