@@ -218,6 +218,7 @@ vertex's perimeter.
 @node Vertex Shape
 @subsection Vertex Shape
 @cindex shape of vertices
+@cindex vertex shape
 
 The vertex shape property determines the shape of the
 vertex's visual representation.
@@ -233,6 +234,7 @@ To set a vertex to these particular cases, change the @dfn{aspect} to 1
 @node Vertex Aspect
 @subsection Vertex Aspect
 @cindex aspect ratio of vertices
+@cindex vertex aspect ratio
 
 The vertex aspect property is the aspect ratio of the shape
 (@pxref{Vertex Shape}) with which the vertex is visually represented.
@@ -245,6 +247,7 @@ then the vertex will be represented by a square.
 @node Vertex Label
 @subsection Vertex Label
 @cindex label, vertex labels
+@cindex vertex label
 
 The vertex label property is a string with which the vertex will be
 annotated.  By default, the label corresponds to its name.
@@ -446,6 +449,7 @@ The end is shown as the respective E-R notation.
 @node Edge Label
 @subsection Edge Label
 @cindex label, edge labels
+@cindex edge label
 
 The edge label property is a string with which the edge will be
 annotated.
