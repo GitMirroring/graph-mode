@@ -94,20 +94,27 @@ The centre of the ellipse is 0/0"
            (ry . ,y-radius)
            ,@(svg--arguments svg args)))))
 
-(defun graph--render-vertex (svg key xy height aspect label shape colour style)
+(defun graph--render-vertex (svg key props)
   "Render a vertex with its label and other information"
   (svg--append
    svg
-   (let ((group (graph--svg-create-group svg xy
-                                         (format "vertex-%s"
-                                                 (symbol-name key))
-                                         :class "graph-vertex"))
-         (width (round (* aspect height)))
-         (args (if colour (list :stroke colour) nil))
-         (font (if style
-                   (list :style style)
-                 nil)))
-
+   (let* ((xy (graph--vertex-property-fetch props :coords))
+          (height (graph--vertex-property-fetch props :size))
+          (aspect (graph--vertex-property-fetch props :aspect))
+          (shape (graph--vertex-property-fetch props :shape))
+          (colour (graph--vertex-property-fetch props :color))
+          (label (or (plist-get props :label)
+                     (symbol-name key)))
+          (group (graph--svg-create-group svg xy
+                                          (format "vertex-%s"
+                                                  (symbol-name key))
+                                          :class "graph-vertex"))
+          (width (round (* aspect height)))
+          (args (if colour (list :stroke colour) nil))
+          (style (graph--extract-style props))
+          (font (if style
+                    (list :style style)
+                  nil)))
      (cond ((eq shape 'rectangle)
             (apply 'svg-rectangle
                    (append
@@ -129,12 +136,6 @@ The centre of the ellipse is 0/0"
 
     (let ((ve0 (gethash v0 (graph--vtable grph)))
           (ve1 (gethash v1 (graph--vtable grph))))
-
-      (unless ve0
-        (message "Vertex %S does not exist" v0))
-
-      (unless ve1
-        (message "Vertex %S does not exist" v1))
 
       (when (and ve0 ve1)
         (svg--append
@@ -410,6 +411,14 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
       (cons k v)
     nil)))))
 
+(defun graph--vertex-property-fetch (vp-list prop-key)
+  "Return the property indexed by PROP-KEY in the plist VP-LIST, or the
+default for that property if nil"
+  (let ((p (plist-get vp-list prop-key)))
+     (or p (symbol-value
+                   (intern (concat "graph-default-vertex-"
+                                   (substring (symbol-name prop-key) 1)))))))
+
 (defun graph--grid-color (frame)
   "Return the colour of the grid lines"
   (let ((cc
@@ -656,24 +665,9 @@ HANDLE is a cons (in cartesian coordinates) showing the relative position
 
             ;; Render the vertices
             (maphash (lambda (key value)
-                       (let ((coords (plist-get value :coords))
-                             (label (plist-get value :label))
-                             (size (plist-get value :size))
-                             (aspect (plist-get value :aspect))
-                             (color (plist-get value :color))
-                             (shape (plist-get value :shape))
-                             (style (graph--extract-style value)))
-
-                         (graph--render-vertex
-                          svg
-                          key
-                          coords
-                          (or size graph-default-vertex-size)
-                          (or aspect graph-default-vertex-aspect)
-                          (or label (symbol-name key))
-                          (or shape 'ellipse)
-                          color
-                          style)))
+                       (graph--render-vertex
+                        svg
+                        key value))
                      (graph--vtable grph))
 
             ;; Render the edges
