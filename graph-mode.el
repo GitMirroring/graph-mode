@@ -110,7 +110,14 @@ The centre of the ellipse is 0/0"
                                                   (symbol-name key))
                                           :class "graph-vertex"))
           (width (round (* aspect height)))
-          (args (if colour (list :stroke colour) nil))
+          (stroke-width (graph--vertex-property-fetch props :stroke-width))
+          (args (if colour (list :stroke colour
+                                 :style
+                                 (concat
+                                 "stroke-width: "
+                                 (format "%d" stroke-width)
+                                 "px;"))
+                  nil))
           (style (graph--extract-style props))
           (font (if style
                     (list :style style)
