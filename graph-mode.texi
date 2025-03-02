@@ -1,4 +1,6 @@
 \input texinfo
+@include version.texinfo
+
 @settitle Graph-Mode Manual @value{version}
 
 @copying

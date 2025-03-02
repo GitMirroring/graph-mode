@@ -9,6 +9,8 @@ FILES=$(EL_FILES) COPYING graph-mode.info dir
 
 all: $(pkg).tar graph-mode.dvi
 
+graph-mode.dvi: version.texinfo
+
 $(pkg).tar: $(foreach f,$(FILES) $(NAME)-pkg.el,$(pkg)/$f)
 	tar -cf $@ $^
 	emacs -batch --eval='(package-install-file "$@")' || ($(RM) $@ && false)
@@ -18,8 +20,11 @@ $(NAME)-pkg.el: $(NAME)-pkg.el.in
 	-e 's/%%VERSION%%/"$(VERSION)"/g' \
 	$< > $@
 
-graph-mode.info: graph-mode.texi
-	$(MAKEINFO) -D "version $(VERSION)" -v $<  -o $@
+version.texinfo:
+	printf '@set version $(VERSION)\n' > $@
+
+graph-mode.info: graph-mode.texi version.texinfo
+	$(MAKEINFO) -v $<  -o $@
 
 dir: graph-mode.info
 	install-info $< $@
