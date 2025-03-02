@@ -94,7 +94,7 @@ The centre of the ellipse is 0/0"
            (ry . ,y-radius)
            ,@(svg--arguments svg args)))))
 
-(defun graph--render-vertex (svg key props)
+(defun graph--vertex-render (svg key props)
   "Render a vertex with its label and other information"
   (svg--append
    svg
@@ -135,7 +135,7 @@ The centre of the ellipse is 0/0"
      (apply 'svg-text (append (list group label) font))
      group)))
 
-(defun graph--render-edge
+(defun graph--edge-render
     (svg grph key label edge handle colour cadence terminals style)
   "Render an edge between two nodes"
   (let* ((v0 (car edge))
@@ -154,8 +154,8 @@ The centre of the ellipse is 0/0"
                                (symbol-name key))
                        :class "graph-edge")))
            (if (eq v0 v1)
-               (graph--render-loop group label)
-             (graph--render-connection group grph label v0 v1 handle colour cadence
+               (graph--loop-render group label)
+             (graph--connection-render group grph label v0 v1 handle colour cadence
                 terminals style))
            group))))))
 
@@ -163,7 +163,7 @@ The centre of the ellipse is 0/0"
   "Return a cons (X . Y) which contains the coordinates of vertex V"
   (plist-get (gethash v (graph--vtable grph)) :coords))
 
-(defun graph--render-loop (svg label)
+(defun graph--loop-render (svg label)
   "Render a loop (and edge with only one vertex) with LABEL and ANGLE angle"
   (let ((size 80))
     (svg-path svg
@@ -324,7 +324,7 @@ by VX0, VX1 and HANDLE"
     (graph--edge-add grph
                      new-vertex (car vertices) new-edge)))
 
-(defun graph--render-connection (svg grph label vx0 vx1 handle colour cadence
+(defun graph--connection-render (svg grph label vx0 vx1 handle colour cadence
                                      terminals style)
   "Render a true edge (one with distinct vertices) between VX0 and VX1.
 
@@ -672,7 +672,7 @@ default for that property if nil"
 
             ;; Render the vertices
             (maphash (lambda (key value)
-                       (graph--render-vertex
+                       (graph--vertex-render
                         svg
                         key value))
                      (graph--vtable grph))
@@ -681,7 +681,7 @@ default for that property if nil"
             (maphash (lambda (key value)
                        (let ((label (plist-get value :label))
                              (style (graph--extract-style value)))
-                         (graph--render-edge svg
+                         (graph--edge-render svg
                                              grph
                                              key
                                              (or label (symbol-name key))
