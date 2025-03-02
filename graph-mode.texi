@@ -417,18 +417,36 @@ There are three cases which determine how it is used.
 @item If cadence is nil, then the edge is shown as a solid line.
 @item If cadence has an even number of elements, then each odd element is
 the number of pixels for which the edge is visible and each even element is
-the number
-of pixels for which the edge is not visible.
-@item If cadence has a odd number of elements, then this is treated like
-case 2 (above) as if each element were duplicated.
+the number of pixels for which the edge is not visible.
+@item If cadence has a odd number of elements, then
+this is treated as if the elements were repeated.
+That is to say @code{(a b c)} is treated identically to @code{(a b c a b c)}.
 @end enumerate
 
-For example, @samp{(10 5)}
-shows the edge as a line with 10 pixels visible and 5 pixels not visible,
-repeated throughout the length of the line.
-Whereas both @samp{10 10} and @samp{10} show the edge as a line with
-10 pixels visible and 10 pixels not visible, repeated throughout the length of
-the line.
+For example, if you set the cadence to
+@example
+(10 5)
+@end example
+@noindent
+then the edge is a line with 10 pixels visible and 5 pixels not visible
+repeated throughout the length of the line, like this:
+
+@example
+----------     ----------     ----------
+@end example
+
+Alternatively, if you set the cadence to
+@example
+(10 5 2)
+@end example
+@noindent
+then 10 pixels are visible, 5 pixels are invisible, 2 pixels are visible.
+Following which, 10 pixels are invisible, 5 pixels are visible, 2 pixels are
+invisible as follows:
+
+@example
+----------     --          -----  ----------     --          -----
+@end example
 
 @node Edge Proximal and Distal Ends
 @subsection Edge Proximal and Distal Ends
@@ -669,4 +687,4 @@ in the normal way. @xref{Visiting, Visiting, Visiting, emacs}.
 @c  LocalWords:  visualize dfn kbd cindex pxref samp Colors itemize
 @c  LocalWords:  cpu env cdr math petersen Customization customize cp
 @c  LocalWords:  customization deftypevar color posint posnum gph SVG
-@c  LocalWords:  Scalable Inkscape printindex
+@c  LocalWords:  Scalable Inkscape printindex noindent
